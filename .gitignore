@@ -1,0 +1,39 @@
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.result.cache
+###< phpunit/phpunit ###
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDEs and editors
+/.idea/
+/.vscode/
+*.swp
+*~
+
+# Composer
+composer.phar
+/vendor/
+
+# Local configuration
+/config/jwt/
+/config/jwt/*.pem
+
+# Public assets/uploads (if applicable)
+/public/uploads/
+/public/build/
+
+# Logs
+*.log
