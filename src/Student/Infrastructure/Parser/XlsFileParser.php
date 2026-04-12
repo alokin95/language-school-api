@@ -12,6 +12,8 @@ use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
 
+use function is_string;
+
 readonly class XlsFileParser implements FileParser
 {
     /**
@@ -58,15 +60,22 @@ readonly class XlsFileParser implements FileParser
                 continue; // Skip header row
             }
 
-            $fullName = explode(' ', $data[0] ?? '');
+            if (!is_string($data[0])) {
+                continue;
+            }
+
+            $fullName = explode(' ', $data[0]);
 
             yield new StudentDto(
-                firstName: $fullName[0] ?? '',
+                firstName: $fullName[0],
                 lastName: $fullName[1] ?? '',
             );
         }
     }
 
+    /**
+     * @param array<int, mixed> $data
+     */
     private function isEmptyRow(array $data): bool
     {
         return empty(array_filter($data, fn ($value) => null !== $value && '' !== $value));
