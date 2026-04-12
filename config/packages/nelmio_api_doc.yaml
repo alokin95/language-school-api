@@ -1,0 +1,51 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: Parliamo Dashboard API
+            description: Parliamo Platform API documentation
+            version: 1.0.0
+        components:
+            schemas:
+                StudentDto:
+                    type: object
+                    properties:
+                        firstName:
+                            type: string
+                        lastName:
+                            type: string
+        paths:
+            /api/students/import/preview:
+                post:
+                    tags: ['Students Import']
+                    summary: 'Preview a student import file'
+                    description: 'Accepts a multipart/form-data request containing an .xlsx file and returns an array of parsed StudentDto models. This route DOES NOT save the students to the database.'
+                    requestBody:
+                        required: true
+                        content:
+                            multipart/form-data:
+                                schema:
+                                    type: object
+                                    required: [file]
+                                    properties:
+                                        file:
+                                            description: 'XLSX file for import'
+                                            type: string
+                                            format: binary
+                    responses:
+                        '200':
+                            description: 'Successfully parsed the file and extracted students'
+                            content:
+                                application/json:
+                                    schema:
+                                        type: object
+                                        properties:
+                                            data:
+                                                type: array
+                                                items:
+                                                    $ref: '#/components/schemas/StudentDto'
+                        '400':
+                            description: 'Returned if the file is missing or has an invalid format'
+    areas: # to filter documented areas
+        path_patterns:
+            - ^/api(?!/doc$) # Accepts routes under /api except /api/doc
+

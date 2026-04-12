@@ -11,6 +11,9 @@
 ###> phpunit/phpunit ###
 /phpunit.xml
 /.phpunit.result.cache
+.phpunit.cache
+/coverage/
+/build/
 ###< phpunit/phpunit ###
 
 # OS generated files
@@ -25,7 +28,6 @@ Thumbs.db
 
 # Composer
 composer.phar
-/vendor/
 
 # Local configuration
 /config/jwt/
@@ -33,7 +35,24 @@ composer.phar
 
 # Public assets/uploads (if applicable)
 /public/uploads/
-/public/build/
 
 # Logs
 *.log
+
+# Databases & Dumps
+*.sqlite
+*.db
+*.sql
+
+# Docker overrides
+docker-compose.override.yml
+.docker/
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###
+
+###> phpstan/phpstan ###
+.phpstan.cache
+/.phpstan-tmp/
+###< phpstan/phpstan ###
