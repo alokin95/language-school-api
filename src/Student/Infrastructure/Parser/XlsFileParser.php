@@ -28,7 +28,7 @@ readonly class XlsFileParser implements FileParser
 
             $sheet = $this->getFirstSheet($reader);
 
-            yield from $this->iterateRows($sheet);
+            yield from $this->iterateStudents($sheet);
         } finally {
             $reader?->close();
         }
@@ -45,7 +45,7 @@ readonly class XlsFileParser implements FileParser
         return $sheetIterator->current();
     }
 
-    private function iterateRows(Sheet $sheet): Generator
+    private function iterateStudents(Sheet $sheet): Generator
     {
         $isFirstRow = true;
         foreach ($sheet->getRowIterator() as $row) {
@@ -83,6 +83,6 @@ readonly class XlsFileParser implements FileParser
 
     public function supports(string $fileExtension): bool
     {
-        return 'xlsx' === strtolower($fileExtension);
+        return 'xlsx' === strtolower($fileExtension) || 'xls' === strtolower($fileExtension);
     }
 }

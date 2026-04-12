@@ -46,7 +46,7 @@ class XlsFileParserTest extends TestCase
         $this->assertTrue($this->parser->supports('xlsx'));
         $this->assertTrue($this->parser->supports('XLSX'));
 
-        $this->assertFalse($this->parser->supports('xls'));
+        $this->assertTrue($this->parser->supports('xls'));
         $this->assertFalse($this->parser->supports('csv'));
     }
 }

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Scheduling\Application\Import;
+namespace App\Scheduling\Application\Query\PreviewLessonImport;
 
-readonly class ImportLessons
+readonly class PreviewLessonsImport
 {
     public function __construct(public string $file)
     {

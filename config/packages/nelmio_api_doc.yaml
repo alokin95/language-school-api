@@ -13,6 +13,24 @@ nelmio_api_doc:
                             type: string
                         lastName:
                             type: string
+                LessonDto:
+                    type: object
+                    properties:
+                        date:
+                            type: string
+                            example: "2023-10-10"
+                        studentName:
+                            type: string
+                            example: "John Doe"
+                        status:
+                            type: string
+                            enum: ["completed", "cancelled"]
+                        paymentStatus:
+                            type: string
+                            enum: ["paid", "unpaid"]
+                        amountPaid:
+                            type: number
+                            example: 1500
         paths:
             /api/students/import/preview:
                 post:
@@ -45,6 +63,70 @@ nelmio_api_doc:
                                                     $ref: '#/components/schemas/StudentDto'
                         '400':
                             description: 'Returned if the file is missing or has an invalid format'
+            /api/lessons/import/preview:
+                post:
+                    tags: ['Lessons Import']
+                    summary: 'Preview a lesson import file'
+                    description: 'Accepts a multipart/form-data request containing an .xlsx file and returns an array of parsed LessonDto models. Does NOT save changes.'
+                    requestBody:
+                        required: true
+                        content:
+                            multipart/form-data:
+                                schema:
+                                    type: object
+                                    required: [file]
+                                    properties:
+                                        file:
+                                            description: 'XLSX file for import'
+                                            type: string
+                                            format: binary
+                    responses:
+                        '200':
+                            description: 'Successfully parsed the file and extracted valid and invalid lessons'
+                            content:
+                                application/json:
+                                    schema:
+                                        type: object
+                                        properties:
+                                            data:
+                                                type: array
+                                                description: 'A streamed array containing both successfully parsed rows and rows that failed validation.'
+                                                example:
+                                                    - isValid: true
+                                                      errorMessage: null
+                                                      rawRow: ["2023-10-10", "John Doe", "Održan", "Da", "1500"]
+                                                      lesson:
+                                                          date: "2023-10-10"
+                                                          studentName: "John Doe"
+                                                          status: "completed"
+                                                          paymentStatus: "paid"
+                                                          amountPaid: 1500
+                                                    - isValid: false
+                                                      errorMessage: "Student name is required and cannot be blank."
+                                                      rawRow: ["2023-10-10", "", "Održan", "Da", "1500"]
+                                                      lesson: null
+                                                items:
+                                                    type: object
+                                                    properties:
+                                                        isValid:
+                                                            type: boolean
+                                                            description: 'True if the row passed domain validation and was successfully mapped to a LessonDto.'
+                                                        errorMessage:
+                                                            type: string
+                                                            nullable: true
+                                                            description: 'Contains the exact validation error message if isValid is false. Null if row is perfectly valid.'
+                                                        rawRow:
+                                                            type: array
+                                                            description: 'The raw, original values retrieved directly from the Excel row before validation.'
+                                                            items:
+                                                                type: string
+                                                        lesson:
+                                                            description: 'The perfectly mapped Lesson Object. Populated ONLY if isValid is true.'
+                                                            allOf:
+                                                                - $ref: '#/components/schemas/LessonDto'
+                                                            nullable: true
+                        '400':
+                            description: 'Invalid input'
     areas: # to filter documented areas
         path_patterns:
             - ^/api(?!/doc$) # Accepts routes under /api except /api/doc

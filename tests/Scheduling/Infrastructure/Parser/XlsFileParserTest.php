@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Scheduling\Infrastructure\Parser;
+
+use App\Scheduling\Application\Query\PreviewLessonImport\ParsedRowDto;
+use App\Scheduling\Domain\Entity\Enum\PaymentStatus;
+use App\Scheduling\Domain\Entity\Enum\Status;
+use App\Scheduling\Infrastructure\Parser\XlsFileParser;
+use App\Shared\Infrastructure\SystemClock;
+use PHPUnit\Framework\TestCase;
+
+class XlsFileParserTest extends TestCase
+{
+    private XlsFileParser $parser;
+
+    protected function setUp(): void
+    {
+        $this->parser = new XlsFileParser(new SystemClock());
+    }
+
+    public function testItParsesLessonsAndIsolatesInvalidRows(): void
+    {
+        $filePath = __DIR__ . '/Fixtures/test_lessons.xlsx';
+        $generator = $this->parser->parse($filePath);
+
+        /** @var ParsedRowDto[] $rows */
+        $rows = iterator_to_array($generator);
+
+        self::assertCount(563, $rows);
+
+        self::assertTrue($rows[0]->isValid);
+        self::assertSame('Nikolina Gagovic', $rows[0]->lesson->studentName);
+        self::assertSame(Status::Completed, $rows[0]->lesson->status);
+        self::assertSame(PaymentStatus::Paid, $rows[0]->lesson->paymentStatus);
+
+        self::assertTrue($rows[2]->isValid);
+        self::assertSame('Mihailo Zunic', $rows[2]->lesson->studentName);
+        self::assertSame(strtolower(Status::Completed->value), strtolower($rows[2]->lesson->status->value));
+        self::assertSame(PaymentStatus::Paid, $rows[2]->lesson->paymentStatus);
+    }
+}

@@ -49,6 +49,11 @@ return new PhpCsFixer\Config()
         'nullable_type_declaration_for_default_null_value' => true,
         'type_declaration_spaces' => true,
         'fully_qualified_strict_types' => true,
+
+        'method_argument_space' => [
+            'on_multiline' => 'ensure_fully_multiline',
+            'keep_multiple_spaces_after_comma' => false,
+        ],
     ])
     ->setFinder($finder)
     ->setRiskyAllowed(true)
