@@ -6,7 +6,7 @@ namespace App\Scheduling\Domain\ValueObject;
 
 use InvalidArgumentException;
 
-class LessonId
+readonly class LessonId
 {
     public function __construct(public string $value)
     {

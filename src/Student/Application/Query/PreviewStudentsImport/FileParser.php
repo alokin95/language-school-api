@@ -8,6 +8,7 @@ use Generator;
 
 interface FileParser
 {
+    /** @return Generator<StudentDto> */
     public function parse(string $file): Generator;
 
     public function supports(string $fileExtension): bool;

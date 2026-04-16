@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Infrastructure\Parser;
 
-use App\Scheduling\Application\Query\PreviewLessonImport\LessonDto;
-use App\Scheduling\Application\Query\PreviewLessonImport\LessonParser;
-use App\Scheduling\Application\Query\PreviewLessonImport\ParsedRowDto;
+use App\Scheduling\Application\Query\PreviewLessonsImport\LessonDto;
+use App\Scheduling\Application\Query\PreviewLessonsImport\LessonParser;
+use App\Scheduling\Application\Query\PreviewLessonsImport\ParsedRowDto;
 use App\Scheduling\Domain\Entity\Enum\PaymentStatus;
 use App\Scheduling\Domain\Entity\Enum\Status;
 use App\Shared\Infrastructure\SystemClock;
@@ -19,6 +19,7 @@ use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
 
+use function count;
 use function is_string;
 
 readonly class XlsFileParser implements LessonParser
@@ -60,6 +61,8 @@ readonly class XlsFileParser implements LessonParser
     }
 
     /**
+     * @return Generator<ParsedRowDto>
+     *
      * @throws Exception
      */
     private function iterateLessons(Sheet $sheet): Generator
@@ -77,7 +80,7 @@ readonly class XlsFileParser implements LessonParser
                 continue; // Skip header row
             }
 
-            yield $this->parseRow($data);
+            yield from $this->parseRow($data);
         }
     }
 
@@ -96,8 +99,10 @@ readonly class XlsFileParser implements LessonParser
 
     /**
      * @param array<int, mixed> $data
+     *
+     * @return Generator<ParsedRowDto>
      */
-    private function parseRow(array $data): ParsedRowDto
+    private function parseRow(array $data): Generator
     {
         $raw = $data;
 
@@ -108,6 +113,11 @@ readonly class XlsFileParser implements LessonParser
             $fullName = $data[1] ?? '';
             if ('' === $fullName || !is_string($fullName)) {
                 throw new InvalidArgumentException('Student name is required and cannot be blank.');
+            }
+
+            $nameParts = explode(' ', $fullName);
+            if (count($nameParts) > 2) {
+                throw new InvalidArgumentException('Student name is invalid.');
             }
 
             if (!isset($data[2]) || !is_string($data[2]) || '' === $data[2]) {
@@ -128,19 +138,20 @@ readonly class XlsFileParser implements LessonParser
 
             $lesson = new LessonDto(
                 date: $date->format('d-m-Y'),
-                studentName: $fullName,
+                firstName: $nameParts[0],
+                lastName: $nameParts[1] ?? '',
                 status: $status,
                 paymentStatus: $paymentStatus,
                 amountPaid: (float) $amount,
             );
 
-            return new ParsedRowDto(
+            yield new ParsedRowDto(
                 isValid: true,
                 rawRow: $raw,
                 lesson: $lesson,
             );
         } catch (Exception $e) {
-            return new ParsedRowDto(
+            yield new ParsedRowDto(
                 isValid: false,
                 rawRow: $raw,
                 errorMessage: $e->getMessage(),

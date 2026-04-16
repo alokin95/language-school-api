@@ -5,16 +5,51 @@ declare(strict_types=1);
 namespace App\Student\Application\Query\PreviewStudentsImport;
 
 use Generator;
+use function count;
 
 readonly class PreviewStudentsImportHandler
 {
     public function __construct(
         private FileParser $studentParser,
+        private ExistingStudentsQuery $existingStudentsQuery,
     ) {
     }
 
+    /**
+     * @return Generator<EnrichedStudentPreviewDto>
+     */
     public function handle(PreviewStudentsImport $command): Generator
     {
-        yield from $this->studentParser->parse($command->file);
+        $chunkSize = 200;
+        $buffer = StudentCollection::create();
+
+        foreach ($this->studentParser->parse($command->file) as $student) {
+            $buffer = $buffer->add($student);
+
+            if (count($buffer->students) >= $chunkSize) {
+                yield from $this->flushBuffer($buffer);
+                $buffer = StudentCollection::create();
+            }
+        }
+
+        if (count($buffer->students) > 0) {
+            yield from $this->flushBuffer($buffer);
+        }
+    }
+
+    /**
+     * @return Generator<EnrichedStudentPreviewDto>
+     */
+    private function flushBuffer(StudentCollection $buffer): Generator
+    {
+        $existingSet = $this->existingStudentsQuery->findExistingIn($buffer);
+
+        foreach ($buffer as $student) {
+            yield new EnrichedStudentPreviewDto(
+                firstName: $student->firstName,
+                lastName: $student->lastName,
+                alreadyExists: $existingSet->contains($student),
+            );
+        }
     }
 }

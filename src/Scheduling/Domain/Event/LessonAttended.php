@@ -8,11 +8,6 @@ use App\Shared\Domain\Event\DomainEvent;
 
 class LessonAttended extends DomainEvent
 {
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
     public function eventType(): string
     {
         return EventType::LessonAttended->value;

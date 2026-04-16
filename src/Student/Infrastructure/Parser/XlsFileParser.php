@@ -5,18 +5,23 @@ declare(strict_types=1);
 namespace App\Student\Infrastructure\Parser;
 
 use App\Student\Application\Query\PreviewStudentsImport\FileParser;
+use App\Student\Application\Query\PreviewStudentsImport\NameCellParser;
 use App\Student\Application\Query\PreviewStudentsImport\StudentDto;
 use Generator;
 use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
-
 use function is_string;
 
 readonly class XlsFileParser implements FileParser
 {
+    public function __construct(private NameCellParser $nameCellParser)
+    {
+    }
+
     /**
+     * @return Generator<StudentDto>
      * @throws ReaderNotOpenedException|IOException
      */
     public function parse(string $file): Generator
@@ -26,12 +31,15 @@ readonly class XlsFileParser implements FileParser
             $reader = new Reader();
             $reader->open($file);
 
-            $sheet = $this->getFirstSheet($reader);
-
-            yield from $this->iterateStudents($sheet);
+            yield from $this->iterateRows($this->getFirstSheet($reader));
         } finally {
             $reader?->close();
         }
+    }
+
+    public function supports(string $fileExtension): bool
+    {
+        return 'xlsx' === strtolower($fileExtension) || 'xls' === strtolower($fileExtension);
     }
 
     /**
@@ -45,9 +53,12 @@ readonly class XlsFileParser implements FileParser
         return $sheetIterator->current();
     }
 
-    private function iterateStudents(Sheet $sheet): Generator
+    /** @return Generator<StudentDto> */
+    private function iterateRows(Sheet $sheet): Generator
     {
         $isFirstRow = true;
+        $seen = [];
+
         foreach ($sheet->getRowIterator() as $row) {
             $data = $row->toArray();
 
@@ -57,20 +68,36 @@ readonly class XlsFileParser implements FileParser
 
             if ($isFirstRow) {
                 $isFirstRow = false;
-                continue; // Skip header row
-            }
-
-            if (!is_string($data[0])) {
                 continue;
             }
 
-            $fullName = explode(' ', $data[0]);
+            if (!is_string($data[0]) || '' === trim($data[0])) {
+                continue;
+            }
 
-            yield new StudentDto(
-                firstName: $fullName[0],
-                lastName: $fullName[1] ?? '',
-            );
+            foreach ($this->nameCellParser->parse($data[0]) as $student) {
+                if ($this->alreadySeen($seen, $student)) {
+                    continue;
+                }
+
+                $seen[$this->dedupKey($student)] = true;
+
+                yield $student;
+            }
         }
+    }
+
+    /**
+     * @param array<string, bool> $seen
+     */
+    private function alreadySeen(array $seen, StudentDto $student): bool
+    {
+        return isset($seen[$this->dedupKey($student)]);
+    }
+
+    private function dedupKey(StudentDto $student): string
+    {
+        return mb_strtolower($student->firstName . '|' . $student->lastName);
     }
 
     /**
@@ -79,10 +106,5 @@ readonly class XlsFileParser implements FileParser
     private function isEmptyRow(array $data): bool
     {
         return empty(array_filter($data, fn ($value) => null !== $value && '' !== $value));
-    }
-
-    public function supports(string $fileExtension): bool
-    {
-        return 'xlsx' === strtolower($fileExtension) || 'xls' === strtolower($fileExtension);
     }
 }

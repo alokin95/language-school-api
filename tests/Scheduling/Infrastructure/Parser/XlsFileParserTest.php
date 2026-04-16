@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Scheduling\Infrastructure\Parser;
 
-use App\Scheduling\Application\Query\PreviewLessonImport\ParsedRowDto;
+use App\Scheduling\Application\Query\PreviewLessonsImport\ParsedRowDto;
 use App\Scheduling\Domain\Entity\Enum\PaymentStatus;
 use App\Scheduling\Domain\Entity\Enum\Status;
 use App\Scheduling\Infrastructure\Parser\XlsFileParser;
@@ -39,5 +39,14 @@ class XlsFileParserTest extends TestCase
         self::assertSame('Mihailo Zunic', $rows[2]->lesson->studentName);
         self::assertSame(strtolower(Status::Completed->value), strtolower($rows[2]->lesson->status->value));
         self::assertSame(PaymentStatus::Paid, $rows[2]->lesson->paymentStatus);
+    }
+
+    public function testItSupportsXlsxExtension(): void
+    {
+        $this->assertTrue($this->parser->supports('xlsx'));
+        $this->assertTrue($this->parser->supports('XLSX'));
+
+        $this->assertTrue($this->parser->supports('xls'));
+        $this->assertFalse($this->parser->supports('csv'));
     }
 }

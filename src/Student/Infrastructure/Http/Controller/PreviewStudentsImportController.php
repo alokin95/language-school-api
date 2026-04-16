@@ -8,7 +8,7 @@ use App\Student\Application\Query\PreviewStudentsImport\PreviewStudentsImport;
 use App\Student\Application\Query\PreviewStudentsImport\PreviewStudentsImportHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedJsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -20,16 +20,12 @@ class PreviewStudentsImportController extends AbstractController
     }
 
     #[Route('/api/students/import/preview', name: 'api_students_import_preview', methods: ['POST'])]
-    public function __invoke(#[MapUploadedFile] UploadedFile $file): Response
+    public function __invoke(#[MapUploadedFile] UploadedFile $file): StreamedJsonResponse
     {
         $query = new PreviewStudentsImport($file->getRealPath());
 
         $generator = $this->handler->handle($query);
 
-        $students = iterator_to_array($generator);
-
-        return $this->json([
-            'data' => $students,
-        ]);
+        return new StreamedJsonResponse(['data' => $generator]);
     }
 }

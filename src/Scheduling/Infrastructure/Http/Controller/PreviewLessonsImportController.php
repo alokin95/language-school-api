@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Infrastructure\Http\Controller;
 
-use App\Scheduling\Application\Query\PreviewLessonImport\PreviewLessonsImport;
-use App\Scheduling\Application\Query\PreviewLessonImport\PreviewLessonsImportHandler;
+use App\Scheduling\Application\Query\PreviewLessonsImport\PreviewLessonsImport;
+use App\Scheduling\Application\Query\PreviewLessonsImport\PreviewLessonsImportHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;

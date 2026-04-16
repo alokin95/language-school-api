@@ -6,16 +6,18 @@ namespace App\Student\Domain\ValueObject;
 
 use InvalidArgumentException;
 
+use function strlen;
+
 readonly class StudentId
 {
     public function __construct(public string $value)
     {
-        if (empty($value)) {
+        if ('' === trim($value)) {
             throw new InvalidArgumentException('Student ID cannot be empty');
         }
 
-        if (!preg_match('/^[0-9]+$/', $value)) {
-            throw new InvalidArgumentException('Student ID must be a number');
+        if (strlen($value) < 10) {
+            throw new InvalidArgumentException('Student ID is too short to be unique');
         }
     }
 
