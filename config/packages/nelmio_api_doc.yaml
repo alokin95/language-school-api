@@ -6,6 +6,34 @@ nelmio_api_doc:
             version: 1.0.0
         components:
             schemas:
+                CreateStudentRequest:
+                    type: object
+                    required: [firstName, lastName]
+                    properties:
+                        firstName:
+                            type: string
+                            example: 'Marko'
+                        lastName:
+                            type: string
+                            example: 'Nikolić'
+                        nickname:
+                            type: string
+                            nullable: true
+                            example: 'Nidža'
+                        email:
+                            type: string
+                            nullable: true
+                            example: 'marko@gmail.com'
+                        phone:
+                            type: string
+                            nullable: true
+                            example: '+381641234567'
+                StudentResponse:
+                    type: object
+                    properties:
+                        id:
+                            type: string
+                            example: '01957a1e-e9e1-7b3d-9c3f-1a2b3c4d5e6f'
                 StudentDto:
                     type: object
                     properties:
@@ -42,6 +70,46 @@ nelmio_api_doc:
                             type: number
                             example: 1500
         paths:
+            /api/students:
+                post:
+                    tags: ['Students']
+                    summary: 'Create a student'
+                    requestBody:
+                        required: true
+                        content:
+                            application/json:
+                                schema:
+                                    $ref: '#/components/schemas/CreateStudentRequest'
+                    responses:
+                        '201':
+                            description: 'Student created'
+                            headers:
+                                Location:
+                                    description: 'URL of the created student'
+                                    schema:
+                                        type: string
+                                        example: '/api/students/01957a1e-e9e1-7b3d-9c3f-1a2b3c4d5e6f'
+                            content:
+                                application/json:
+                                    schema:
+                                        $ref: '#/components/schemas/StudentResponse'
+                        '400':
+                            description: 'Validation error'
+            /api/students/{id}:
+                get:
+                    tags: ['Students']
+                    summary: 'Get a student'
+                    parameters:
+                        -   name: id
+                            in: path
+                            required: true
+                            schema:
+                                type: string
+                    responses:
+                        '200':
+                            description: 'Student found'
+                        '404':
+                            description: 'Student not found'
             /api/students/import/preview:
                 post:
                     tags: ['Students Import']

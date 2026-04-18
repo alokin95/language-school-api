@@ -6,6 +6,7 @@ namespace App\Student\Infrastructure\Doctrine;
 
 use App\Shared\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
+use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Domain\ValueObject\StudentId;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -15,7 +16,7 @@ use Symfony\Component\Uid\Ulid;
 /**
  * @extends ServiceEntityRepository<Student>
  */
-class StudentRepository extends ServiceEntityRepository implements \App\Student\Domain\Repository\StudentRepository
+class StudentRepository extends ServiceEntityRepository implements \App\Student\Domain\Repository\StudentRepository, StudentIdGenerator
 {
     public function __construct(
         ManagerRegistry $registry,

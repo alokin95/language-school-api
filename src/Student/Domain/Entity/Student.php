@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Student\Domain\Entity;
 
 use App\Shared\Domain\Entity\AggregateRoot;
+use App\Student\Domain\Enum\Type;
+use App\Student\Domain\Event\StudentCreated;
+use App\Student\Domain\Event\StudentImported;
 use App\Student\Domain\ValueObject\StudentId;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -17,23 +20,53 @@ class Student extends AggregateRoot
     #[ORM\GeneratedValue(strategy: 'NONE')]
     public private(set) StudentId $id {
         get => $this->id;
+        set {
+            $this->id = $value;
+        }
     }
 
     #[ORM\Column(type: 'string', length: 255)]
     public private(set) string $firstName {
         get => $this->firstName;
+        set {
+            $this->firstName = $value;
+        }
     }
 
     #[ORM\Column(type: 'string', length: 255)]
     public private(set) string $lastName {
         get => $this->lastName;
+        set {
+            $this->lastName = $value;
+        }
     }
 
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
-    private ?string $nickname {
+    public ?string $nickname {
         get => $this->nickname;
         set {
             $this->nickname = $value;
+        }
+    }
+
+    public ?string $email {
+        get => $this->email;
+        set {
+            $this->email = $value;
+        }
+    }
+
+    public ?string $phone {
+        get => $this->phone;
+        set {
+            $this->phone = $value;
+        }
+    }
+
+    public Type $type {
+        get => $this->type;
+        set {
+            $this->type = $value;
         }
     }
 
@@ -41,10 +74,45 @@ class Student extends AggregateRoot
         get => $this->firstName . ' ' . $this->lastName;
     }
 
-    public function __construct(StudentId $id, string $firstName, string $lastName)
-    {
+    private function __construct(
+        StudentId $id,
+        string $firstName,
+        string $lastName,
+        Type $type,
+        ?string $nickname = null,
+        ?string $email = null,
+        ?string $phone = null,
+    ) {
         $this->id = $id;
         $this->firstName = $firstName;
         $this->lastName = $lastName;
+        $this->type = $type;
+        $this->nickname = $nickname;
+        $this->email = $email;
+        $this->phone = $phone;
+    }
+
+    public static function import(StudentId $id, string $firstName, string $lastName, ?string $email): self
+    {
+        $student = new self($id, $firstName, $lastName, null, $email, null);
+        $student->recordEvent(new StudentImported($id, $firstName, $lastName));
+
+        return $student;
+    }
+
+    public static function create(
+        StudentId $id,
+        string $firstName,
+        string $lastName,
+        Type $type,
+        ?string $nickname,
+        ?string $email,
+        ?string $phone,
+    ): self {
+        $student = new self($id, $firstName, $lastName, $type, $nickname, $email, $phone);
+
+        $student->recordEvent(new StudentCreated($id, $firstName, $lastName, $type, $nickname, $email, $phone));
+
+        return $student;
     }
 }

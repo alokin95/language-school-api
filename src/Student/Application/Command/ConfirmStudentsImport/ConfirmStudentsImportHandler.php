@@ -6,6 +6,7 @@ namespace App\Student\Application\Command\ConfirmStudentsImport;
 
 use App\Shared\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
+use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Domain\Repository\StudentRepository;
 use App\Student\Domain\Repository\UnitOfWork;
 use App\Student\Domain\Specification\StudentFirstNameEquals;
@@ -16,6 +17,7 @@ readonly class ConfirmStudentsImportHandler
     public function __construct(
         private StudentRepository $studentRepository,
         private UnitOfWork $unitOfWork,
+        private StudentIdGenerator $studentIdGenerator,
     ) {
     }
 
@@ -77,8 +79,8 @@ readonly class ConfirmStudentsImportHandler
                 continue;
             }
 
-            $newStudent = new Student(
-                $this->studentRepository->getNextId(),
+            $newStudent = Student::import(
+                $this->studentIdGenerator->getNextId(),
                 $student->firstName,
                 $student->lastName,
             );

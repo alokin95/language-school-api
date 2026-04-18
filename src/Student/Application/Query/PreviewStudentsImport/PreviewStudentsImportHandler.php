@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Student\Application\Query\PreviewStudentsImport;
 
 use Generator;
+
 use function count;
 
 readonly class PreviewStudentsImportHandler

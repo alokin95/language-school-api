@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Domain\Event;
 
 use App\Shared\Domain\Clock;
+use App\Shared\Infrastructure\SystemClock;
 use DateTimeImmutable;
 
 abstract class DomainEvent
@@ -23,7 +24,7 @@ abstract class DomainEvent
         $this->happenedAt = self::$clock->now();
     }
 
-    public function setClock(Clock $clock): void
+    public static function setClock(Clock $clock): void
     {
         self::$clock = $clock;
     }

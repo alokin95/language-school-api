@@ -8,6 +8,8 @@ use App\Student\Application\Command\ConfirmStudentsImport\ConfirmStudentImportDt
 use App\Student\Application\Command\ConfirmStudentsImport\ConfirmStudentsImportCollection;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
+use function is_array;
+
 readonly class ConfirmStudentsImportCollectionDenormalizer implements DenormalizerInterface
 {
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): ConfirmStudentsImportCollection

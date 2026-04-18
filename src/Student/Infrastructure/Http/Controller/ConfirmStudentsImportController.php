@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Student\Infrastructure\Http\Controller;
 
-use App\Student\Application\Command\ConfirmStudentsImport\ConfirmStudentImportDto;
 use App\Student\Application\Command\ConfirmStudentsImport\ConfirmStudentsImport;
 use App\Student\Application\Command\ConfirmStudentsImport\ConfirmStudentsImportHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;

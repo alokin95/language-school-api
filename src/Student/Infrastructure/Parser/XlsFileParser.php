@@ -12,6 +12,7 @@ use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
+
 use function is_string;
 
 readonly class XlsFileParser implements FileParser
@@ -22,6 +23,7 @@ readonly class XlsFileParser implements FileParser
 
     /**
      * @return Generator<StudentDto>
+     *
      * @throws ReaderNotOpenedException|IOException
      */
     public function parse(string $file): Generator

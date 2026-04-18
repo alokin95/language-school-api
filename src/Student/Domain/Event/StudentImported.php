@@ -5,9 +5,18 @@ declare(strict_types=1);
 namespace App\Student\Domain\Event;
 
 use App\Shared\Domain\Event\DomainEvent;
+use App\Student\Domain\ValueObject\StudentId;
 
 class StudentImported extends DomainEvent
 {
+    public function __construct(
+        public readonly StudentId $id,
+        public string $firstName,
+        public string $lastName,
+    ) {
+        parent::__construct();
+    }
+
     public function eventType(): string
     {
         return EventType::StudentImported->value;
