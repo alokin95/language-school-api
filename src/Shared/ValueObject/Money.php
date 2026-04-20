@@ -7,12 +7,19 @@ namespace App\Shared\ValueObject;
 use App\Shared\Enum\Currency;
 use InvalidArgumentException;
 
+use function in_array;
+use function sprintf;
+
 readonly class Money
 {
-    public function __construct(private float $amount, private Currency $currency)
+    public function __construct(public float $amount, public Currency $currency)
     {
         if ($this->amount < 0) {
             throw new InvalidArgumentException('Amount cannot be negative');
+        }
+
+        if (!in_array($this->currency, Currency::cases(), true)) {
+            throw new InvalidArgumentException(sprintf('Currency "%s" is not supported', $this->currency->value));
         }
     }
 

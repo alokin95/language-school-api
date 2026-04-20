@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Shared\Domain\Event;
 
 use App\Shared\Domain\Clock;
-use App\Shared\Infrastructure\SystemClock;
 use DateTimeImmutable;
 
 abstract class DomainEvent

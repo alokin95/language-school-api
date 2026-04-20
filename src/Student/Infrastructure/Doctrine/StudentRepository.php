@@ -26,16 +26,14 @@ class StudentRepository extends ServiceEntityRepository implements \App\Student\
         parent::__construct($registry, Student::class);
     }
 
+    // TODO This needs to be moved to the query page of the CQRS
     public function searchBy(Criteria $criteria)
     {
         $qb = $this->createQueryBuilder('s');
 
         $this->doctrineSpecificationResolver->apply($qb, $criteria, 's');
 
-        /** @var ?Student $student */
-        $student = $qb->getQuery()->getResult();
-
-        return $student;
+        return $qb->getQuery()->getResult();
     }
 
     public function getNextId(): StudentId

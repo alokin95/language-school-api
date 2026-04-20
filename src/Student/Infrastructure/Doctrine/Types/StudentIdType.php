@@ -28,10 +28,6 @@ class StudentIdType extends Type
             return null;
         }
 
-        if ($value instanceof StudentId) {
-            return (string) $value;
-        }
-
         return (string) $value;
     }
 
