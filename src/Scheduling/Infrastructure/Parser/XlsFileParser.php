@@ -60,14 +60,11 @@ readonly class XlsFileParser implements LessonParser
         return $sheetIterator->current();
     }
 
-    /**
-     * @return Generator<ParsedRowDto>
-     *
-     * @throws Exception
-     */
+    /** @return Generator<ParsedRowDto> */
     private function iterateLessons(Sheet $sheet): Generator
     {
         $isFirstRow = true;
+
         foreach ($sheet->getRowIterator() as $row) {
             $data = $row->toArray();
 
@@ -77,10 +74,10 @@ readonly class XlsFileParser implements LessonParser
 
             if ($isFirstRow) {
                 $isFirstRow = false;
-                continue; // Skip header row
+                continue;
             }
 
-            yield from $this->parseRow($data);
+            yield $this->parseRow($data);
         }
     }
 
@@ -150,7 +147,7 @@ readonly class XlsFileParser implements LessonParser
                 rawRow: $raw,
                 lesson: $lesson,
             );
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             yield new ParsedRowDto(
                 isValid: false,
                 rawRow: $raw,

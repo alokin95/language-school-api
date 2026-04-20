@@ -78,7 +78,6 @@ class Student extends AggregateRoot
         StudentId $id,
         string $firstName,
         string $lastName,
-        Type $type,
         ?string $nickname = null,
         ?string $email = null,
         ?string $phone = null,
@@ -86,15 +85,15 @@ class Student extends AggregateRoot
         $this->id = $id;
         $this->firstName = $firstName;
         $this->lastName = $lastName;
-        $this->type = $type;
+        $this->type = Type::OneOnOne;
         $this->nickname = $nickname;
         $this->email = $email;
         $this->phone = $phone;
     }
 
-    public static function import(StudentId $id, string $firstName, string $lastName, ?string $email): self
+    public static function import(StudentId $id, string $firstName, string $lastName, ?string $email = null): self
     {
-        $student = new self($id, $firstName, $lastName, null, $email, null);
+        $student = new self($id, $firstName, $lastName, $email, null);
         $student->recordEvent(new StudentImported($id, $firstName, $lastName));
 
         return $student;
@@ -109,7 +108,7 @@ class Student extends AggregateRoot
         ?string $email,
         ?string $phone,
     ): self {
-        $student = new self($id, $firstName, $lastName, $type, $nickname, $email, $phone);
+        $student = new self($id, $firstName, $lastName, $nickname, $email, $phone);
 
         $student->recordEvent(new StudentCreated($id, $firstName, $lastName, $type, $nickname, $email, $phone));
 

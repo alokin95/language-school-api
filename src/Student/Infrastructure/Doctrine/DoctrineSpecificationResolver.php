@@ -15,6 +15,7 @@ use Doctrine\ORM\Query\Expr\Comparison;
 use Doctrine\ORM\Query\Expr\Func;
 use Doctrine\ORM\Query\Expr\Orx;
 use Doctrine\ORM\QueryBuilder;
+use InvalidArgumentException;
 
 class DoctrineSpecificationResolver
 {
@@ -29,6 +30,7 @@ class DoctrineSpecificationResolver
             $criteria instanceof FieldCriteria => $this->buildField($qb, $criteria, $alias),
             $criteria instanceof CompositeCriteria => $this->buildComposite($qb, $criteria, $alias),
             $criteria instanceof NegationCriteria => $this->buildNegation($qb, $criteria, $alias),
+            default => throw new InvalidArgumentException('Unknown criteria type'),
         };
     }
 

@@ -6,6 +6,7 @@ namespace App\Scheduling\Application\Port\PreviewLessonImport;
 
 class UnresolvedParticipantCollection
 {
+    /** @var UnresolvedParticipant[] */
     private array $items = [];
 
     public function add(UnresolvedParticipant $unresolvedParticipant): void

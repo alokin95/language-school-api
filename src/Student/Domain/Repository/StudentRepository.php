@@ -6,10 +6,14 @@ namespace App\Student\Domain\Repository;
 
 use App\Shared\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
+use Doctrine\Common\Collections\Collection;
 
 interface StudentRepository
 {
     public function save(Student $student): void;
 
-    public function searchBy(Criteria $criteria);
+    /**
+     * @return Collection<int, Student>
+     */
+    public function searchBy(?Criteria $criteria = null): Collection;
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Student\Infrastructure\Parser;
 
+use App\Student\Application\Query\PreviewStudentsImport\NameCellParser;
 use App\Student\Application\Query\PreviewStudentsImport\StudentDto;
 use App\Student\Infrastructure\Parser\XlsFileParser;
 use OpenSpout\Common\Exception\IOException;
@@ -16,7 +17,7 @@ class XlsFileParserTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->parser = new XlsFileParser();
+        $this->parser = new XlsFileParser(new NameCellParser());
     }
 
     /**
@@ -31,7 +32,7 @@ class XlsFileParserTest extends TestCase
 
         $rows = iterator_to_array($generator);
 
-        $this->assertCount(73, $rows);
+        $this->assertCount(77, $rows);
 
         $this->assertInstanceOf(StudentDto::class, $rows[0]);
         $this->assertEquals('Pavle', $rows[0]->firstName);

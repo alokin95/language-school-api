@@ -13,6 +13,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Ulid;
 
+/**
+ * @extends ServiceEntityRepository<Package>
+ */
 class DoctrinePackageRepository extends ServiceEntityRepository implements PackageIdGenerator, PackageRepository
 {
     public function __construct(

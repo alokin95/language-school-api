@@ -63,6 +63,9 @@ readonly class StudentResolver implements ParticipantResolver
         return $resolvedParticipants;
     }
 
+    /**
+     * @param array $ids <int, int>
+     */
     public function bulkCheckIds(array $ids): bool
     {
         return false;

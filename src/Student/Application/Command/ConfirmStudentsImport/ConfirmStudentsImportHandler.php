@@ -54,7 +54,7 @@ readonly class ConfirmStudentsImportHandler
         return $criteria;
     }
 
-    private function createExistingStudentsMap(Criteria $criteria): array
+    private function createExistingStudentsMap(?Criteria $criteria = null): array
     {
         $lookup = [];
 

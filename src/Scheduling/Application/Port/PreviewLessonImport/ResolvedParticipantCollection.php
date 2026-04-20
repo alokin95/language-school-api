@@ -6,6 +6,7 @@ namespace App\Scheduling\Application\Port\PreviewLessonImport;
 
 class ResolvedParticipantCollection
 {
+    /** @var ResolvedParticipant[] */
     private array $items = [];
 
     public function add(ResolvedParticipant $resolvedParticipant): void
@@ -13,6 +14,9 @@ class ResolvedParticipantCollection
         $this->items[] = $resolvedParticipant;
     }
 
+    /**
+     * @return ResolvedParticipant[]
+     */
     public function all(): array
     {
         return $this->items;

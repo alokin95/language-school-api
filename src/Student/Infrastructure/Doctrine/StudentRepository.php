@@ -9,6 +9,7 @@ use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Domain\ValueObject\StudentId;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Ulid;
@@ -27,11 +28,17 @@ class StudentRepository extends ServiceEntityRepository implements \App\Student\
     }
 
     // TODO This needs to be moved to the query page of the CQRS
-    public function searchBy(Criteria $criteria)
+
+    /**
+     * @return Collection<int, Student>
+     */
+    public function searchBy(?Criteria $criteria = null): Collection
     {
         $qb = $this->createQueryBuilder('s');
 
-        $this->doctrineSpecificationResolver->apply($qb, $criteria, 's');
+        if ($criteria) {
+            $this->doctrineSpecificationResolver->apply($qb, $criteria, 's');
+        }
 
         return $qb->getQuery()->getResult();
     }

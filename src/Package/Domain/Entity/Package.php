@@ -101,7 +101,7 @@ class Package extends AggregateRoot
         ?int $durationInDays,
         ?string $description,
         ?InstallmentPlan $installmentPlan,
-    ): static {
+    ): self {
         $package = new self(
             $packageId,
             $name,

@@ -14,6 +14,10 @@ readonly class ConfirmStudentsImportCollectionDenormalizer implements Denormaliz
 {
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): ConfirmStudentsImportCollection
     {
+        if (!is_array($data)) {
+            return new ConfirmStudentsImportCollection([]);
+        }
+
         $dtos = array_map(
             fn (array $item) => new ConfirmStudentImportDto($item['firstName'], $item['lastName']),
             $data,

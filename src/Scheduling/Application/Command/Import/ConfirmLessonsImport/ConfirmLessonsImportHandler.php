@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Application\Command\Import\ConfirmLessonsImport;
 
-use App\Scheduling\Application\Port\PreviewLessonImport\ParticipantResolver;
 use App\Scheduling\Domain\Entity\Lesson;
 use App\Scheduling\Domain\Repository\LessonRepository;
 use App\Scheduling\Domain\ValueObject\ParticipantId;
@@ -15,7 +14,6 @@ readonly class ConfirmLessonsImportHandler
 {
     public function __construct(
         private LessonRepository $lessonRepository,
-        private ParticipantResolver $participantResolver,
     ) {
     }
 
@@ -40,10 +38,12 @@ readonly class ConfirmLessonsImportHandler
         }
     }
 
+    // TODO Fix this class!
     private function createLesson(ConfirmLessonDto $lessonDto): Lesson
     {
         $lessonId = $this->lessonRepository->getNextId();
-        $participantId = $this->getParticipantIdFromFullName($lessonDto->firstName, $lessonDto->lastname);
+//        $participantId = $this->getParticipantIdFromFullName($lessonDto->firstName, $lessonDto->lastname);
+        $participantId = new ParticipantId('id');
 
         return Lesson::import(
             $lessonId,
@@ -53,12 +53,5 @@ readonly class ConfirmLessonsImportHandler
             $lessonDto->paymentStatus,
             $lessonDto->status,
         );
-    }
-
-    private function getParticipantIdFromFullName(string $firstName, string $lastname): ParticipantId
-    {
-        $studentId = $this->participantResolver->getStudentByFullName($firstName, $lastname);
-
-        return new ParticipantId($studentId->value);
     }
 }

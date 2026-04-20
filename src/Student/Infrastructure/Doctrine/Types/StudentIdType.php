@@ -8,6 +8,8 @@ use App\Student\Domain\ValueObject\StudentId;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
+use function is_string;
+
 class StudentIdType extends Type
 {
     public const string NAME = 'student_id';
@@ -19,7 +21,11 @@ class StudentIdType extends Type
 
     public function convertToPHPValue($value, AbstractPlatform $platform): ?StudentId
     {
-        return new StudentId((string) $value);
+        if (!is_string($value)) {
+            return null;
+        }
+
+        return new StudentId($value);
     }
 
     public function convertToDatabaseValue($value, AbstractPlatform $platform): ?string
@@ -28,7 +34,11 @@ class StudentIdType extends Type
             return null;
         }
 
-        return (string) $value;
+        if (!is_string($value)) {
+            return null;
+        }
+
+        return $value;
     }
 
     public function getName(): string
