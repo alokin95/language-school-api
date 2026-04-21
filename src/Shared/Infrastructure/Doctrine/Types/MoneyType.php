@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\Infrastructure\Doctrine\Types;
+
+use App\Shared\Enum\Currency;
+use App\Shared\ValueObject\Money;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Types\Type;
+
+use function json_decode;
+use function json_encode;
+
+class MoneyType extends Type
+{
+    public const string NAME = 'money';
+
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
+    {
+        return 'JSON';
+    }
+
+    public function convertToPHPValue($value, AbstractPlatform $platform): ?Money
+    {
+        if (null === $value) {
+            return null;
+        }
+
+        $data = json_decode($value, true);
+        if (!$data) {
+            return null;
+        }
+
+        return new Money(
+            (float) $data['amount'],
+            Currency::from($data['currency']),
+        );
+    }
+
+    public function convertToDatabaseValue($value, AbstractPlatform $platform): ?string
+    {
+        if (!$value instanceof Money) {
+            return null;
+        }
+
+        return json_encode([
+            'amount' => $value->amount,
+            'currency' => $value->currency->value,
+        ]);
+    }
+
+    public function getName(): string
+    {
+        return self::NAME;
+    }
+
+    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
+    {
+        return true;
+    }
+}

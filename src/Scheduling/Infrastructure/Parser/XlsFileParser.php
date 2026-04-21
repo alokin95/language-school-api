@@ -18,6 +18,7 @@ use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
+use Throwable;
 
 use function count;
 use function is_string;
@@ -147,7 +148,7 @@ readonly class XlsFileParser implements LessonParser
                 rawRow: $raw,
                 lesson: $lesson,
             );
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             yield new ParsedRowDto(
                 isValid: false,
                 rawRow: $raw,

@@ -10,52 +10,68 @@ use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Domain\Entity\AggregateRoot;
 use App\Shared\ValueObject\Money;
+use Doctrine\ORM\Mapping\Column;
+use Doctrine\ORM\Mapping\Entity;
+use Doctrine\ORM\Mapping\GeneratedValue;
+use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\Table;
 use InvalidArgumentException;
 
 #[Table(name: 'packages')]
+#[Entity]
 class Package extends AggregateRoot
 {
+    #[Id]
+    #[Column(type: 'package_id')]
+    #[GeneratedValue(strategy: 'NONE')]
     public private(set) PackageId $packageId {
         get => $this->packageId;
         set => $this->packageId = $value;
     }
 
+    #[Column(type: 'string', length: 255, unique: true, nullable: false)]
     public private(set) string $name {
         get => $this->name;
         set => $this->name = $value;
     }
 
+    #[Column(type: 'integer', nullable: true)]
     public private(set) ?int $numberOfLessons {
         get => $this->numberOfLessons;
         set => $this->numberOfLessons = $value;
     }
 
+    #[Column(type: 'integer', nullable: false)]
     public private(set) int $weeklyFrequency {
         get => $this->weeklyFrequency;
         set => $this->weeklyFrequency = $value;
     }
 
+    #[Column(type: 'integer', nullable: true)]
     public private(set) ?int $durationInDays {
         get => $this->durationInDays;
         set => $this->durationInDays = $value;
     }
 
+    #[Column(type: 'pricing_model')]
     public private(set) PricingModel $pricingModel {
         get => $this->pricingModel;
         set => $this->pricingModel = $value;
     }
 
+    #[Column(type: 'money')]
     public private(set) Money $price {
         get => $this->price;
         set => $this->price = $value;
     }
 
+    #[Column(type: 'text', nullable: true)]
     public private(set) ?string $description {
         get => $this->description;
         set => $this->description = $value;
     }
 
+    #[Column(type: 'installment_plan', nullable: true)]
     public private(set) ?InstallmentPlan $installmentPlan {
         get => $this->installmentPlan;
         set => $this->installmentPlan = $value;
