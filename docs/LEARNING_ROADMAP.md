@@ -702,6 +702,53 @@ When the student portal needs different data shapes than the admin, GraphQL earn
 
 ---
 
+<a id="p3-12"></a>
+#### 3.12 MongoDB (Pedagogy BC) · **5 days**
+*→ [catalog](#mongodb-pedagogy-bc--progress-entries)*
+
+**Anchor:** `Pedagogy` BC — `ProgressEntry` stored in MongoDB instead of Postgres.
+Lesson notes are semi-structured: rich text, tag arrays, nested vocabulary lists, grammar correction logs.
+The document model is a natural fit — the structure evolves per lesson type without schema migrations.
+
+**Why not earlier:** MongoDB makes sense only when the data is genuinely document-oriented.
+Forcing relational data (contracts, payments) into MongoDB is an antipattern.
+`ProgressEntry` is the right fit: variable structure, nested arrays, schema that evolves per lesson type.
+
+**Key concepts:**
+- Document model vs relational: embed related data (`tags`, `grammarPoints[]`) in the document — no JOIN
+- Aggregation pipeline: MongoDB's GROUP BY equivalent — tag frequency per student, progress arc over time
+- Schema flexibility: new entries can have a `vocabularyList` field; old entries simply don't — no migration
+- Doctrine ODM (vs ORM): same repository pattern, different driver — domain layer stays identical
+- When MongoDB is wrong: billing, contracts, payments — anything with ACID requirements stays in Postgres
+- Eventual read consistency: write to Postgres for the `lessonId` reference, write to MongoDB for the note content — acceptable for a teaching journal
+
+---
+
+<a id="p3-13"></a>
+#### 3.13 ClickHouse (Analytics DB) · **5 days**
+*→ [catalog](#clickhouse-analytics-read-store)*
+
+**Anchor:** Replace the Postgres analytics DB in the Reporting Service (Phase 3.1) with ClickHouse.
+Revenue reports, cohort analysis, package utilization — aggregations over millions of events.
+
+**Why not earlier:** Depends on Kafka (Phase 3.1) producing real event volume.
+Until you have continuous event ingestion, Postgres materialized views are sufficient.
+ClickHouse pays off when analytics queries start blocking the OLTP database or take seconds to complete.
+
+**Key concepts:**
+- Columnar storage: `SUM(amount)` reads only the `amount` column across all rows — 10-100x faster
+  than row-oriented Postgres for analytics. Inserts are slower; that is the trade-off.
+- MergeTree engine: ClickHouse's primary storage engine — rows sorted by primary key, deduplicated on merge.
+  `ReplicatedMergeTree` for HA; `AggregatingMergeTree` for pre-aggregated summary tables.
+- Native Kafka consumer: `CREATE TABLE payments_queue ENGINE = Kafka(...)` — ClickHouse consumes from
+  `billing.payments` topic directly. No intermediate service, no ETL pipeline.
+- Materialized views: `CREATE MATERIALIZED VIEW revenue_by_month AS SELECT ...` — computed incrementally
+  on every INSERT, not in a nightly batch. Dashboard query hits the view, never raw events.
+- When ClickHouse is wrong: point lookups by PK, frequent UPDATEs (mutations are expensive),
+  transactional writes — all of this stays in Postgres.
+
+---
+
 ## Dependency Graph
 
 Topics that require other topics to be meaningful first.
@@ -757,6 +804,14 @@ Strangler Fig (mock → real API endpoints)
 └── API Platform (generates the real endpoints fast)
     └── GraphQL (API Platform GraphQL mode, when second client arrives)
         └── Mercure Subscriptions (GraphQL subscriptions via Mercure)
+
+Pedagogy BC (Progress Log)
+└── MongoDB (primary document store for ProgressEntry — variable schema, nested data)
+    └── Elasticsearch (full-text search index built from MongoDB write events)
+
+Kafka + Reporting Service
+└── ClickHouse (replaces Postgres analytics DB at real event volume)
+    └── Package Utilization Analytics (cohort tables built in ClickHouse from Kafka stream)
 ```
 
 ---
@@ -2177,6 +2232,77 @@ structured JSON logs. Right now they go to `var/log/prod.log` — unqueryable, l
 
 ---
 
+## Group 13 — NoSQL
+
+---
+
+### MongoDB (Pedagogy BC — Progress Entries)
+*← [Phase 3.12](#p3-12)*
+
+**Where it lives:** `Pedagogy` BC. `ProgressEntry` = what the professor wrote after a lesson.
+These are documents, not rows. A lesson about pronunciation has a `soundClips[]` field;
+a grammar lesson has a `correctionLog[]` field; a vocabulary lesson has a `wordList[]`.
+The schema varies per lesson type. MongoDB stores this naturally; Postgres needs nullable columns
+for every possible field or a `JSONB` blob that loses type safety.
+
+**What you build:**
+- `compose.yaml`: add `mongodb` service alongside existing `postgres` and `redis`
+- Doctrine ODM installed alongside Doctrine ORM — different driver, same repository pattern
+- `ProgressEntry` document class with typed embedded documents (`GrammarCorrection`, `VocabularyItem`)
+- `ProgressEntryRepository` — `findByStudent(studentId)`, `findByTag(tag, studentId)`, `progressArc(studentId)` (ordered by lessonDate)
+- Aggregation pipeline for tag frequency: `db.progress_entries.aggregate([{ $unwind: "$tags" }, { $group: { _id: "$tags", count: { $sum: 1 } } }])`
+- `ProgressEntryCreated` domain event → Elasticsearch indexer (Phase 3.2) for full-text search
+
+**What you learn:**
+- Document model: when embedding is correct (tags, corrections belong to the entry) vs referencing
+  (lessonId is a reference — you never copy the lesson into the entry)
+- Aggregation pipeline — MongoDB's equivalent of SQL window functions. More powerful than `GROUP BY`
+  for nested array data; more awkward for cross-collection joins (use sparingly)
+- Schema evolution: adding `vocabularyList` to new documents without migrating 10,000 old ones
+- Doctrine ODM vs ORM: same `@Repository`, same `findBy()`, different annotations.
+  `@Document` instead of `@Entity`. Your application layer sees the same interface.
+- The boundary: MongoDB owns `Pedagogy` BC data. Billing and Scheduling stay in Postgres.
+  Cross-BC queries are done on the read side (application layer assembles the view), never via cross-DB joins.
+
+---
+
+### ClickHouse (Analytics Read Store)
+*← [Phase 3.13](#p3-13)*
+
+**Where it lives:** Reporting Service (standalone app consuming Kafka topics from all BCs).
+The reporting DB starts as Postgres. Once you have real data volume and aggregation queries
+take > 100ms, ClickHouse replaces the analytics tables (not the operational ones).
+
+**What you build:**
+- `compose.yaml`: add `clickhouse` service (port 8123 HTTP, 9000 native)
+- Kafka consumer tables via ClickHouse's native engine:
+  ```sql
+  CREATE TABLE payments_queue (
+    contractId UUID, studentId UUID, amount UInt32, currency LowCardinality(String), paidAt DateTime
+  ) ENGINE = Kafka('kafka:9092', 'billing.payments', 'clickhouse-consumer', 'JSONEachRow');
+  ```
+- Materialized view that moves rows from the queue into the analytics table on every batch:
+  ```sql
+  CREATE MATERIALIZED VIEW payments_mv TO payments AS
+  SELECT contractId, studentId, amount, currency, toDate(paidAt) AS day FROM payments_queue;
+  ```
+- `revenue_by_month` summary table using `AggregatingMergeTree` — dashboard query is O(months), not O(all payments)
+- Cohort table: `CREATE TABLE enrollment_cohorts ... ENGINE = MergeTree() ORDER BY (cohortMonth, studentId)`
+- Grafana data source: ClickHouse plugin — SQL queries directly in dashboards, no intermediate API
+
+**What you learn:**
+- Columnar vs row-oriented storage: why `SELECT SUM(amount) FROM payments` reads 1/10th the data vs Postgres
+- MergeTree family: `MergeTree` (raw facts), `AggregatingMergeTree` (pre-aggregate on merge),
+  `ReplacingMergeTree` (deduplication by key on merge) — each solves a different read pattern
+- Native Kafka integration: ClickHouse consumes directly from Kafka topics — no ETL service needed.
+  The materialized view is the transform step. This is simpler than the Kafka → Flink → DB pattern.
+- Mutations are expensive: `UPDATE` and `DELETE` in ClickHouse trigger a full file rewrite.
+  Analytics data should be append-only. If you need to correct a record, append a correction event.
+- When to stay on Postgres: counts and sums over < 1M rows, anything that needs transactions or frequent updates.
+  ClickHouse earns its place at real data volume — don't introduce it prematurely.
+
+---
+
 ## Quick Reference — "What do I use for X?"
 
 | Problem | Tool / Pattern |
@@ -2210,3 +2336,5 @@ structured JSON logs. Right now they go to `var/log/prod.log` — unqueryable, l
 | Multiple autonomous API clients | GraphQL (via API Platform) + DataLoader |
 | Log aggregation and alerting | OpenSearch + Filebeat |
 | Second backend language | Go (chi + sqlc) |
+| Document-oriented data (lesson notes, variable schema) | MongoDB + Doctrine ODM |
+| High-volume analytics / OLAP (revenue, cohort) | ClickHouse + native Kafka consumer |

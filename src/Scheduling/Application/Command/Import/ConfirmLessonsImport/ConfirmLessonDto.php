@@ -14,7 +14,7 @@ readonly class ConfirmLessonDto
         public DateTimeImmutable $date,
         public string $firstName,
         public string $lastname,
-        public float $amount,
+        public int $amount,
         public PaymentStatus $paymentStatus,
         public Status $status,
     ) {

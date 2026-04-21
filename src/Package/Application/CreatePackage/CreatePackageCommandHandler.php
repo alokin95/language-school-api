@@ -22,15 +22,7 @@ readonly class CreatePackageCommandHandler
     public function handle(PackageId $packageId, CreatePackageCommand $createPackageCommand): void
     {
         $price = new Money($createPackageCommand->priceAmount, $createPackageCommand->priceCurrency);
-        $installment = null;
-
-        if (null !== $createPackageCommand->installmentEveryN && null !== $createPackageCommand->installmentUnit) {
-            $installment = new InstallmentPlan(
-                $createPackageCommand->installmentEveryN,
-                $createPackageCommand->installmentUnit,
-                $price,
-            );
-        }
+        $installment = $this->createInstallment($createPackageCommand);
 
         $package = Package::create(
             $packageId,
@@ -49,5 +41,20 @@ readonly class CreatePackageCommandHandler
         $this->unitOfWork->commit();
 
         $package->fireEvents();
+    }
+
+    private function createInstallment(CreatePackageCommand $createPackageCommand): ?InstallmentPlan
+    {
+        if (null !== $createPackageCommand->installmentEveryN && null !== $createPackageCommand->installmentUnit) {
+            $installmentAmount = new Money($createPackageCommand->installmentAmount, $createPackageCommand->priceCurrency);
+
+            return new InstallmentPlan(
+                $createPackageCommand->installmentEveryN,
+                $createPackageCommand->installmentUnit,
+                $installmentAmount,
+            );
+        }
+
+        return null;
     }
 }

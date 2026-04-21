@@ -12,7 +12,7 @@ use function sprintf;
 
 readonly class Money
 {
-    public function __construct(public float $amount, public Currency $currency)
+    public function __construct(public int $amount, public Currency $currency)
     {
         if ($this->amount < 0) {
             throw new InvalidArgumentException('Amount cannot be negative');
