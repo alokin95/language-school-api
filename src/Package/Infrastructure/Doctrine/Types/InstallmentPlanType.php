@@ -11,6 +11,8 @@ use App\Shared\ValueObject\Money;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
+use function is_array;
+use function is_string;
 use function json_decode;
 use function json_encode;
 
@@ -29,8 +31,12 @@ class InstallmentPlanType extends Type
             return null;
         }
 
+        if (!is_string($value)) {
+            return null;
+        }
+
         $data = json_decode($value, true);
-        if (!$data) {
+        if (!$data || !is_array($data)) {
             return null;
         }
 
@@ -38,7 +44,7 @@ class InstallmentPlanType extends Type
             (int) $data['everyN'],
             InstallmentUnit::from($data['unit']),
             new Money(
-                (float) $data['money']['amount'],
+                (int) $data['money']['amount'],
                 Currency::from($data['money']['currency']),
             ),
         );

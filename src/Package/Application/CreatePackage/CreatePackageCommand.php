@@ -13,14 +13,14 @@ readonly class CreatePackageCommand
     public function __construct(
         public string $name,
         public PricingModel $pricingModel,
-        public float $priceAmount,
+        public int $priceAmount,
         public Currency $priceCurrency,
         public int $weeklyFrequency,
         public ?int $numberOfLessons,
         public ?int $durationInDays,
         public ?int $installmentEveryN,
         public ?InstallmentUnit $installmentUnit,
-        public ?float $installmentAmount,
+        public ?int $installmentAmount,
         public ?string $notes,
     ) {
     }

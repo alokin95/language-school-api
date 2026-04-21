@@ -19,7 +19,7 @@ class InstallmentUnitType extends Type
 
     public function convertToPHPValue($value, AbstractPlatform $platform): ?InstallmentUnit
     {
-        return null !== $value ? InstallmentUnit::from($value) : null;
+        return is_string($value) ? InstallmentUnit::from($value) : null;
     }
 
     public function convertToDatabaseValue($value, AbstractPlatform $platform): ?string
