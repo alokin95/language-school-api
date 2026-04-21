@@ -1,8 +1,878 @@
-# Learning Roadmap — Senior / Tech-Lead Topics
+# Engineering Learning Roadmap — language-school-api
 
-> This document maps advanced engineering topics to concrete use cases in this project.
-> Every topic listed has a real home in this domain — no Hello World examples.
-> Topics are grouped by theme. Suggested order is bottom-up within each group.
+> Primary goal: learning. Secondary goal: a working product.
+> Every topic maps to a concrete place in this codebase.
+> Bounded contexts: `Student` · `Scheduling` · `Package` · `Billing` (to be built) · `Pedagogy` (to be built)
+
+---
+
+## Market Relevance After AI (Read This First)
+
+> This section is honest, not motivational. Skip it if you want encouragement.
+
+### What AI already does well (HIGH risk — invest less here)
+
+These are skills where Copilot/Cursor/Claude produces acceptable output in seconds.
+Investing heavily in speed and volume here is diminishing returns.
+
+| Skill | Why it's high risk |
+|---|---|
+| Boilerplate CRUD endpoints | AI generates these faster than you type |
+| Writing unit tests from a spec | AI does this correctly most of the time |
+| Basic SQL queries | AI writes them reliably for standard schemas |
+| Config files (YAML, Docker, nginx) | AI knows every option, you just describe intent |
+| Simple React components | AI produces correct JSX from a description |
+| Documentation and README | AI writes better prose than most developers |
+| Repetitive refactoring | "rename this field everywhere" — AI is faster |
+| Scaffolding | Generating the skeleton of a new feature |
+
+### What AI cannot reliably do (LOW risk — invest here)
+
+These are skills where AI either fails silently, produces subtly wrong output,
+or cannot be used without deep human verification. These are your moat.
+
+| Skill | Why it's low risk |
+|---|---|
+| **Distributed systems design** | Trade-offs are context-dependent. AI proposes patterns; you decide if they fit. |
+| **Domain modeling** | Business invariants come from conversations with domain experts, not from code patterns. |
+| **Production incident diagnosis** | Reading traces, correlating logs, interpreting metrics under pressure is a human skill. |
+| **Event Sourcing + CQRS design** | AI generates the code; the projection design requires understanding the business. |
+| **Saga / Process Manager logic** | Compensating actions require knowing what "consistency" means for the domain. |
+| **Security threat modeling** | AI misses business logic vulnerabilities — it only knows OWASP patterns. |
+| **Performance profiling** | Identifying root cause from flame graphs requires experience, not patterns. |
+| **Architecture decisions with real trade-offs** | AI presents options; it cannot weigh the cost of operational complexity for your team size. |
+| **Cross-system integration debugging** | Outbox + Kafka + consumer lag + RabbitMQ DLQ — the failure modes are unique to your config. |
+| **Hiring and code review** | Evaluating whether a junior's Event Sourcing implementation is correct requires you to know it deeply. |
+
+### Concrete focus stack for 2025–2026 (solo senior, remote European market)
+
+The European remote market (Netherlands, Germany, UK, Scandinavia) values:
+1. **PHP/Symfony + DDD/CQRS** — still dominant in enterprise and scale-up backend
+2. **Distributed systems fluency** — RabbitMQ, Kafka, event-driven architecture
+3. **Observability ownership** — senior devs who can operate what they build (OTel, Grafana, Sentry)
+4. **Full-stack credibility** — a solo dev who can own a feature end-to-end without blocking on a frontend team
+5. **Go as a second language** — microservice extraction, cloud-native tooling
+
+Avoid over-investing in:
+- Frontend frameworks beyond what you need for this project
+- AI/ML from scratch (use APIs, don't build models)
+- Kubernetes until you need it (it needs a team to operate safely)
+- Bleeding-edge JS tooling (it changes every 6 months)
+
+**The honest positioning:** a PHP/Symfony developer who deeply understands DDD, event-driven
+architecture, and can operate their own infrastructure is genuinely rare in 2025.
+AI makes juniors look like mids and mids look like seniors on greenfield CRUD.
+It does not yet make juniors look like seniors on distributed system design.
+That gap is your market position.
+
+---
+
+## Phased Learning Plan
+
+> Time estimates = days of focused work to reach "can apply in production code" level.
+> Anchor = where in this codebase the topic lives.
+
+---
+
+### Phase 1 — 0 to 3 Months
+**Goal:** Apply to the existing codebase immediately. Every topic here has a concrete home
+in the code that already exists or is one PR away.
+
+---
+
+#### 1.1 Docker + Docker Compose · **3 days**
+**Anchor:** Root `compose.yaml` — add `redis`, `rabbitmq`, `minio`, `jaeger`, `mailhog` services alongside existing `postgres`.
+Write a multi-stage `Dockerfile` for the Symfony app: `builder` (composer install) → `prod` (no dev deps, non-root user).
+
+**Why now:** Every other topic in this roadmap depends on running services locally.
+This is day one infrastructure. Without it you are setting up software by hand every time.
+
+**Key concepts to lock in:**
+- Image layer cache order — `COPY composer.json` before `COPY src/` or every code change reinstalls all packages
+- `compose.override.yaml` for dev-only config (Xdebug, mounted source) that never reaches production
+- `.dockerignore` — `vendor/`, `var/`, `.git/` must never enter the image build context
+
+---
+
+#### 1.2 CI/CD with GitHub Actions · **2 days**
+**Anchor:** Create `.github/workflows/test.yml` and `deploy.yml`.
+Pipeline: `composer install` → `phpstan` → `phpunit` → build Docker image → push to registry → deploy via SSH.
+
+**Why now:** Every change you make from this point forward should be validated automatically.
+Deptrac and Pact (later topics) only work if CI exists to run them.
+
+**Key concepts:**
+- Secrets in GitHub (`DATABASE_URL`, `SSH_DEPLOY_KEY`) — never in `.env` committed to git
+- Matrix strategy: test on PHP 8.2 and 8.3 simultaneously
+- Test pipeline uses the same Docker image as production, not a different environment
+
+---
+
+#### 1.3 Structured Logging · **2 days**
+**Anchor:** `config/packages/monolog.yaml` — replace default formatter with `JsonFormatter`.
+Add `LoggingMiddleware` to Symfony Messenger that logs every message with context (`lessonId`, `contractId`, `studentId`).
+
+**Why now:** Every handler you write from this point should produce queryable log output.
+Setting this up after the fact means retroactively adding context to dozens of handlers.
+
+**Key concepts:**
+- Every log line is a JSON object with `level`, `message`, `traceId`, domain IDs
+- Correlation ID injected per HTTP request and propagated to async handlers via Messenger stamps
+- `traceId` field links log lines to OTel traces (Phase 2)
+
+---
+
+#### 1.4 Sentry · **1 day**
+**Anchor:** `config/packages/sentry.yaml` — install `sentry/sentry-symfony`.
+Configure DSN, attach user context (professor ID), link stack frames to GitHub.
+
+**Why now:** Cheapest ROI in this entire document. One config file, immediate production visibility.
+You should not deploy anything without error tracking.
+
+**Key concepts:**
+- Error grouping by fingerprint — 10,000 occurrences of the same exception = one issue
+- Performance monitoring: p95 latency per endpoint visible without any extra instrumentation
+- Alerting: new error type → immediate Slack notification
+
+---
+
+#### 1.5 JWT + Role-Based Access · **4 days**
+**Anchor:** `Student` BC — professor authenticates via `POST /api/auth/token`.
+`Voter` classes enforce per-aggregate authorization in `Scheduling` and `Billing` command handlers.
+
+**Why now:** The app currently has no auth. Every endpoint is open. This should be fixed
+before any other feature is added on top.
+
+**Key concepts:**
+- `lexik/jwt-authentication-bundle` — stateless tokens, no sessions
+- Symfony Voters — authorization logic belongs in Voters, not in controllers
+- The difference between authentication (who are you) and authorization (what can you do)
+
+---
+
+#### 1.6 Domain Events (in-process) · **5 days**
+**Anchor:** `Scheduling` BC — `Lesson::markAsHeld()` raises `LessonHeld` domain event.
+`Billing` handler responds synchronously (same process, no broker yet).
+
+**Why now:** This is the foundation for RabbitMQ, Event Sourcing, Saga, and Outbox.
+None of those topics make sense without events existing first.
+
+**Key concepts:**
+- Aggregate raises events; events are dispatched after the transaction commits (not inside it)
+- Event = something that happened (past tense, immutable). Command = intent to do something.
+- Doctrine `postFlush` listener dispatches collected events after the write succeeds
+
+---
+
+#### 1.7 Optimistic Locking · **2 days**
+**Anchor:** `Contract` aggregate in `Billing` BC — Doctrine `@Version` annotation.
+`RecordPaymentHandler` catches `OptimisticLockException` → returns 409 with a human-readable message.
+
+**Why now:** As soon as two users (or two browser tabs) can modify the same record,
+last-write-wins data loss becomes possible. The Billing BC is the first place this matters.
+
+**Key concepts:**
+- `WHERE id = ? AND version = ?` — no match means concurrent update, return 409
+- Doctrine handles this automatically once `@Version` is added
+- Client retries on 409: re-fetch the resource, re-apply the change, re-submit
+
+---
+
+#### 1.8 Lesson Conflict Detection · **2 days**
+**Anchor:** `Scheduling` BC — `CreateLessonHandler` queries for overlapping lessons before persisting.
+Add a unique DB constraint on `(date, time_slot)` as the last line of defence.
+
+**Why now:** This is a domain invariant that should exist from day one.
+Adding it later means auditing existing data for violations.
+
+**Key concepts:**
+- Domain invariants belong in the domain layer (handler or aggregate), not the UI
+- DB constraint is the safety net — domain check is the first line of defence
+- Two simultaneous requests can both pass the domain check; only the DB constraint guarantees uniqueness
+
+---
+
+#### 1.9 Idempotency · **3 days**
+**Anchor:** `POST /api/contracts/:id/payments` and `POST /api/lessons/import` in `Billing` and `Scheduling` BCs.
+`IdempotencyMiddleware` checks Redis for a stored result keyed by `Idempotency-Key` header.
+
+**Why now:** Double-click on "Record Payment" = two payments created. This must be fixed
+before the payment flow is wired to any real money.
+
+**Key concepts:**
+- Client generates a UUID per intent, sends it as a header
+- Server stores `(key → serialized response)` in Redis with 24h TTL
+- Second identical request returns the stored response; no handler runs again
+- `IdempotencyKey` value object — validated UUID, not a raw string
+
+---
+
+#### 1.10 AWS S3 + MinIO · **3 days**
+**Anchor:** `Scheduling` BC — `POST /api/lessons/:id/materials` generates a presigned POST URL.
+MinIO container in `compose.yaml` for local dev. `StoragePort` interface with `S3Adapter` and `MinioAdapter`.
+
+**Why now:** File uploads directly to the server disk are lost on redeploy.
+Any file-handling feature needs a storage layer first.
+
+**Key concepts:**
+- Symfony never proxies file uploads — generates a presigned POST URL, client uploads directly to S3
+- Download = presigned GET URL with 15-minute expiry — never a public bucket URL
+- `StoragePort` interface: domain calls `StoragePort::upload()`, never the AWS SDK directly
+- MinIO is S3-compatible — same code, runs in Docker, no AWS account needed for testing
+
+---
+
+#### 1.11 Postgres Advanced Features · **4 days**
+**Anchor:** `Scheduling` BC — add a partial index on `lessons(date) WHERE status = 'scheduled'`.
+`Student` BC — add `tsvector` column on student notes for full-text search.
+`Billing` BC — enable RLS policies for future multi-teacher isolation.
+
+**Why now:** Most Postgres installations are used as dumb row stores.
+These features remove entire service layers and solve real problems with zero new dependencies.
+
+**Key concepts:**
+- Partial indexes: index only the rows you actually query (scheduled lessons, not all lessons)
+- `tsvector`/`tsquery`: full-text search without Elasticsearch for moderate data volumes
+- `LISTEN`/`NOTIFY`: Postgres notifies Symfony worker when an outbox row is ready — replaces polling
+- RLS: the only guarantee against data isolation bugs that cannot be bypassed by a forgotten `WHERE` clause
+
+---
+
+### Phase 2 — 3 to 9 Months
+**Goal:** Expand the system with async, event-driven architecture.
+Build the `Billing` BC properly. Wire the frontend to real data.
+
+---
+
+#### 2.1 RabbitMQ + Symfony Messenger · **5 days**
+**Anchor:** `Scheduling` BC publishes `LessonHeld` to exchange `scheduling.events`.
+`Billing` BC has its own queue and consumer handler. They run as separate Supervisor workers.
+
+**Key concepts:**
+- Exchange types: `topic` exchange routes by routing key pattern (`scheduling.#`, `billing.#`)
+- Each BC owns its queue — the consumer failure in Billing does not affect Scheduling
+- Symfony Messenger transport: `AMQP` with serializer configured to JSON
+
+---
+
+#### 2.2 Dead Letter Queue · **2 days**
+**Anchor:** `billing.payments` queue — configure `x-dead-letter-exchange` → `billing.payments.dead`.
+Add `app:replay-dead-letters --queue=billing` command.
+
+**Key concepts:**
+- After N retries with exponential backoff, the message moves to the dead queue automatically
+- Dead queue = holding area, not a trash can — messages are replayed after fixing the root cause
+- Consumer lag metric: a growing dead queue means something is systemically broken
+
+---
+
+#### 2.3 Outbox Pattern · **3 days**
+**Anchor:** `Billing` BC — `RecordPaymentHandler` writes `Payment` + `outbox` row in one transaction.
+`OutboxRelayCommand` polls the table every 2 seconds and publishes to RabbitMQ.
+
+**Key concepts:**
+- Exactly-once delivery: DB write and event publish are atomic — crash between them is impossible
+- `outbox` table: `(id, event_type, payload, published_at nullable)`
+- Doctrine `postFlush` subscriber writes to outbox inside the same connection
+- `LISTEN`/`NOTIFY` (Postgres) can replace polling for lower latency
+
+---
+
+#### 2.4 Event Sourcing (Billing BC) · **10 days**
+**Anchor:** `Billing` BC — `Contract` aggregate rebuilt from event stream.
+`EventStore` table: `(aggregate_id, event_type, payload, version, occurred_at)`.
+`BillingProjection` rebuilt from events, stored as a regular table for queries.
+
+**Key concepts:**
+- Append-only event store — no UPDATE or DELETE ever
+- Aggregate reconstruction: load all events for an aggregate ID, apply them in order
+- Snapshot: store current state every N events to avoid replaying thousands of events on load
+- Projection: a read model derived from events — can always be rebuilt from scratch
+- The difference between the event stream (source of truth) and the projection (query cache)
+
+---
+
+#### 2.5 CQRS + Redis Read Models · **7 days**
+**Anchor:** `Billing` BC — `GET /api/admin/students/:id/billing` returns a pre-built Redis read model.
+`BillingReadModelProjector` listens to events and writes to Redis on every relevant event.
+
+**Key concepts:**
+- Write side: command → aggregate → event store (normalized, consistent, slow to query)
+- Read side: projector → Redis JSON blob (denormalized, eventually consistent, O(1) to read)
+- Invalidation: not TTL-based — `PaymentRecorded` triggers an immediate rebuild for that contract
+- Rebuild command: `app:rebuild-projections billing` replays all events into a fresh projection
+
+---
+
+#### 2.6 Distributed Tracing (OpenTelemetry + Jaeger) · **5 days**
+**Anchor:** HTTP handlers in all BCs + Messenger handlers — instrument with `opentelemetry-php` SDK.
+Trace context propagated via Messenger stamps across async hops.
+
+**Key concepts:**
+- One `traceId` follows a request from HTTP handler → Messenger dispatch → RabbitMQ → consumer
+- Spans: each logical unit of work (DB query, HTTP call, message handler) is a span
+- Jaeger UI: see the full call tree, spot which span is slow or erroring
+- Tail-based sampling: keep 100% of error traces, 1% of success traces (cost control in production)
+
+---
+
+#### 2.7 Prometheus + Grafana · **4 days**
+**Anchor:** Expose `/metrics` endpoint from Symfony with custom counters and histograms.
+Grafana dashboards: one per BC, one business dashboard showing today's revenue and lesson count.
+
+**Key concepts:**
+- Counter: `app_lessons_held_total` — monotonically increasing, use `rate()` in queries
+- Gauge: `app_contracts_expiring_soon` — current value, can go up or down
+- Histogram: `app_payment_processing_seconds` — distribution of latencies, p95/p99
+- Alert: RabbitMQ queue depth > 100 for 5 minutes → Slack notification
+
+---
+
+#### 2.8 Scheduled Jobs · **3 days**
+**Anchor:** `Billing` BC — `PaymentReminderJob`, `ExpiredPackageJob`.
+`Scheduling` BC — `OverdueLessonJob`. All via Symfony Scheduler `#[AsSchedule]`.
+
+**Key concepts:**
+- Scheduler dispatches a Messenger message → worker processes it asynchronously
+- Every job must be idempotent: safe to run twice without side effects
+- Job execution logged with duration and outcome for Grafana visibility
+- `ExpiredPackageJob` publishes `ContractExpired` domain event — Saga picks it up
+
+---
+
+#### 2.9 Saga / Process Manager (Enrollment + Renewal) · **10 days**
+**Anchor:** New `EnrollmentSaga` class spanning `Student`, `Scheduling`, and `Billing` BCs.
+Saga state persisted in `sagas` table. Compensating actions on failure.
+
+**Key concepts:**
+- Saga = state machine that reacts to events and issues commands
+- Compensating action: if `ContractCreated` fails after student was added to engagement →
+  `RemoveStudentFromEngagement` command is issued automatically
+- Timeout: if `StudentCreated` event not received within 30 seconds → mark enrollment as failed
+- Saga state is stored in DB — survives process restarts
+
+---
+
+#### 2.10 Strangler Fig (Mock → Real API migration) · **ongoing**
+**Anchor:** `next.config.mjs` rewrites already exist.
+Migration order: `POST /api/packages` (done) → students → engagements → contracts → schedule.
+
+**Key concepts:**
+- One endpoint at a time, controlled by feature flags
+- Smoke tests run against both mock and real backend simultaneously during transition
+- Canary mode: real backend in shadow, responses compared to mock — discrepancies caught before switch
+
+---
+
+#### 2.11 Feature Flags · **2 days**
+**Anchor:** Replace hardcoded `FEATURES` object in Next.js with `GET /api/feature-flags` from Symfony.
+`FeatureFlagService` backed by DB, editable at runtime without deploy.
+
+**Key concepts:**
+- Kill switch: disable a broken feature instantly without a deploy
+- Flags stored in DB with audit log: who toggled what, when
+- Frontend fetches flags on boot and caches them
+
+---
+
+#### 2.12 AWS SES + Bounce Handling · **2 days**
+**Anchor:** `Billing` BC — payment confirmation emails. Bounce webhook → `StudentEmailInvalidated` event.
+
+**Key concepts:**
+- SES verified domain + DKIM/SPF/DMARC — deliverability requires DNS records, not just code
+- Hard bounce → mark `Student.email` as `invalid` → no future emails sent
+- Complaint → unsubscribe immediately (GDPR + reputation)
+- Bounce handling is not optional: a single bounce loop can blacklist your domain permanently
+
+---
+
+#### 2.13 Consumer-Driven Contract Testing (Pact) · **4 days**
+**Anchor:** `Billing` BC defines Pact consumer contract for `LessonHeld` event.
+`Scheduling` BC CI verifies the contract on every PR.
+
+**Key concepts:**
+- Consumer defines the minimum shape it needs from the event
+- Provider verifies it has not broken any consumer contract — CI fails if it has
+- Without this: renaming `heldAt` to `occurredAt` in Scheduling breaks Billing silently in production
+
+---
+
+#### 2.14 Architecture Testing (Deptrac) · **2 days**
+**Anchor:** `deptrac.yaml` in project root. CI step in `test.yml`.
+Rules: no cross-BC direct imports, no domain importing infrastructure.
+
+**Key concepts:**
+- Deptrac enforces BC boundaries at the namespace level automatically
+- A junior importing a `Billing` entity into a `Scheduling` handler fails the CI build
+- Architectural rules become executable, not just documented
+
+---
+
+#### 2.15 Cloudflare · **1 day**
+**Anchor:** DNS + WAF in front of the admin panel.
+Rate limit: `POST /api/lessons/import/preview` — max 5 requests/minute per IP.
+
+**Key concepts:**
+- WAF rule: block `/api/*` from geographic regions not relevant to the professor's students
+- Rate limiting at the edge — before the request reaches Symfony, before it costs CPU
+- Bot Fight Mode: automatic challenge for suspicious traffic patterns
+- Free tier covers all of this for a project this size
+
+---
+
+### Phase 3 — 9 to 18 Months
+**Goal:** Specialization. Topics that differentiate at the senior/tech-lead level.
+Introduce second language (Go). Build for scale and AI integration.
+
+---
+
+#### 3.1 Kafka + Reporting Service · **8 days**
+**Anchor:** Each BC appends events to Kafka topics. Standalone `ReportingService` consumes
+all topics and builds a denormalized analytics DB (Postgres or ClickHouse).
+
+**Key concepts:**
+- Kafka is a log, not a queue — messages are retained and replayable
+- Consumer group: multiple consumers read the same topic independently at their own offset
+- Reporting service can be rebuilt from scratch by replaying all events from offset 0
+- Compacted topics: retain only the latest event per key (useful for student profile snapshots)
+
+---
+
+#### 3.2 Elasticsearch (Progress Log full-text search) · **7 days**
+**Anchor:** `Pedagogy` BC — `ProgressEntry` indexed in Elasticsearch.
+Custom analyzer for Serbian text. Queries: `match`, `highlight`, `aggregations`.
+
+**Key concepts:**
+- Inverted index: how full-text search works — the difference from a B-tree index
+- `text` (analyzed, tokenized, relevance-ranked) vs `keyword` (exact match, filterable)
+- BM25 relevance scoring — why term frequency and field length affect ranking
+- Index aliases: `progress_entries_v1` → `progress_entries` alias — swap without downtime on reindex
+- Eventual consistency: Postgres is the write source of truth; Elasticsearch is the read projection
+
+---
+
+#### 3.3 Mercure / Server-Sent Events · **4 days**
+**Anchor:** Dashboard in Next.js — `LessonHeld` event triggers an immediate counter update
+without page refresh. Import job completion sends a progress notification.
+
+**Key concepts:**
+- SSE vs WebSockets: SSE is unidirectional, HTTP/1.1 compatible, auto-reconnects, Cloudflare-safe
+- Mercure Hub: topic-based pub/sub over SSE — professor subscribes to `billing/professor-1`
+- JWT-signed subscription tokens — professor can only subscribe to their own topics
+- Backpressure: Mercure buffers; if the client is slow, events queue server-side
+
+---
+
+#### 3.4 gRPC · **7 days**
+**Anchor:** When `Scheduling` is extracted as a microservice, `Billing` calls it via gRPC
+to check slot availability synchronously: `CheckSlotAvailability(date, time) → bool`.
+
+**Key concepts:**
+- Protobuf: binary encoding, 5-10x smaller than JSON, strongly typed
+- Code generation: `.proto` is the contract — both sides generated from it
+- HTTP/2 multiplexing: multiple calls over one connection, no head-of-line blocking
+- Streaming RPCs: server streams upcoming lessons as they load instead of batching all
+- When to use gRPC vs REST: internal sync between services you control vs public-facing APIs
+
+---
+
+#### 3.5 MCP — Model Context Protocol · **5 days**
+**Anchor:** New `src/MCP/` directory — Symfony HTTP endpoint (SSE transport) exposing tools.
+Professor uses Claude Desktop to query and mutate the system via natural language.
+
+**Key concepts:**
+- Tools: `get_unpaid_lessons`, `check_slot_availability`, `record_payment`, `create_lesson`
+- Resources: `student://stu_123` — Claude can load a student's full context
+- Human-in-the-loop: write tools require confirmation before executing
+- Security: every MCP call is validated as if it came from an untrusted client
+- This is a genuinely rare skill in 2025 — most PHP developers have not touched it
+
+---
+
+#### 3.6 OTel Collector · **3 days**
+**Anchor:** Add `otelcol` to `compose.yaml`. Reconfigure Symfony to send to Collector instead of Jaeger directly.
+Add tail sampling and health check trace filtering.
+
+**Key concepts:**
+- Collector as a buffer: if Jaeger is down, traces queue in the Collector — app is unaffected
+- Tail-based sampling requires the Collector to see the full trace before deciding to keep it
+- Single pipeline: one SDK in Symfony, four backends (Jaeger, Prometheus, Loki, Sentry) via Collector
+
+---
+
+#### 3.7 ELK / OpenSearch (Log Aggregation) · **5 days**
+**Anchor:** Filebeat tails `var/log/*.json`, ships to OpenSearch.
+Dashboard: error rate per hour, consumer lag, slow queries over time.
+
+**Key concepts:**
+- Log aggregation pipeline: app → Filebeat → OpenSearch (no Logstash needed if logs are already JSON)
+- Index lifecycle: hot (7 days) → warm (30 days) → delete — logs are time-series, old data is cheap to move
+- Alert: `level:error` count > 10 in 5 minutes → Slack (via OpenSearch Alerting plugin)
+- `traceId` in every log line → one click from a log to the Jaeger trace
+
+---
+
+#### 3.8 GDPR + Crypto-shredding · **5 days**
+**Anchor:** `Student` BC — `AnonymizeStudentCommand` deletes the encryption key for all PII fields.
+Event store retains encrypted blobs; replay returns `[redacted]` for deleted keys.
+
+**Key concepts:**
+- Per-student encryption key stored in a separate keystore (not the event store)
+- Fields encrypted: `Student.firstName/lastName/email/phone`, `Payment.payer`, `Inquiry.firstMessage`
+- Key deletion = permanent PII removal without touching the event log
+- Test: after anonymization, replay contract events → PII returns `[redacted]`
+
+---
+
+#### 3.9 Zero-Downtime Deployment · **4 days**
+**Anchor:** Deployment pipeline — blue/green swap.
+DB migration discipline: additive-only, deploy migration before code.
+
+**Key concepts:**
+- Blue/green: two identical environments, load balancer switches atomically
+- Additive migrations only in a single deploy: add column with default, backfill, then remove old column in a later deploy
+- Messenger workers catch `SIGTERM`, finish current message, then exit — no in-flight message loss
+- Health check: `GET /health` returns 200 only when Postgres + Redis + RabbitMQ are reachable
+
+---
+
+#### 3.10 Vault / Secrets Manager · **3 days**
+**Anchor:** Replace `.env` credentials with Vault integration.
+Symfony reads `DATABASE_URL` from `vault://secret/language-school/database_url` at boot.
+
+**Key concepts:**
+- Secret vs environment variable: secrets are rotatable, auditable, revocable; env vars are not
+- Secret rotation: DB password rotated every 90 days without redeployment (Vault agent handles it)
+- Audit log: who accessed which secret and when — required for SOC 2 / ISO 27001
+
+---
+
+## Dependency Graph
+
+Topics that require other topics to be meaningful first.
+Do not start a topic until its dependencies are in place.
+
+```
+Docker + Docker Compose
+└── CI/CD
+    ├── Deptrac (needs CI to enforce)
+    └── Pact (needs CI to run verification)
+
+Structured Logging
+└── Distributed Tracing (traceId links logs to traces)
+    └── OTel Collector (aggregates all signals)
+        └── ELK / OpenSearch (receives logs from Collector)
+
+Domain Events (in-process)
+├── RabbitMQ + Messenger (events become async)
+│   ├── Dead Letter Queue (reliability for async)
+│   └── Outbox Pattern (guaranteed delivery)
+│       └── Kafka (high-throughput event log)
+├── Event Sourcing (events become the state)
+│   ├── CQRS + Redis Read Models (read side of ES)
+│   ├── Financial Forecasting (projection from event stream)
+│   ├── GDPR + Crypto-shredding (PII in event store)
+│   └── Cohort Analytics (replay events for reporting)
+└── Saga / Process Manager (coordinates events across BCs)
+    └── Contract Renewal Flow (extends EnrollmentSaga)
+
+Idempotency
+└── Stripe integration (idempotency is mandatory for payment webhooks)
+
+JWT + RBAC
+└── MCP (MCP server validates tokens the same way)
+
+AWS S3 + MinIO
+└── Invoice PDF (async, stored in S3)
+    └── AWS SES (email with presigned URL attachment)
+
+Elasticsearch
+└── Progress Log full-text search (Elasticsearch as read store)
+
+RabbitMQ + Messenger
+└── Mercure / SSE (real-time push after async event processing)
+
+Scheduling (microservice extraction)
+└── gRPC (internal communication once it's a separate process)
+
+Lesson Conflict Detection (temporal invariant)
+└── Recurring Scheduling / rrule (conflict detection needed for bulk creation)
+```
+
+---
+
+## Next.js for Backend Developers
+
+> You maintain the Next.js frontend. This section covers only the gaps
+> for a solo full-stack developer who thinks primarily in PHP.
+> Not a React curriculum — just what you need to stop being blocked on the frontend.
+
+---
+
+### App Router Architecture · **2 days**
+
+**What a PHP developer needs to understand:**
+Next.js App Router is a server-side rendering framework. The mental model is closer to
+Symfony than to a traditional SPA. Pages are PHP-like: they run on the server, fetch data,
+and return HTML. The "React" part only activates in the browser for interactivity.
+
+**Key concepts:**
+- `app/` directory: every `page.tsx` is a route. Every `layout.tsx` wraps child routes.
+  This is `routing.yaml` + `base.html.twig` merged into one file tree.
+- Route groups `(admin)/` — organize routes without affecting the URL (like Symfony route prefix with no path)
+- `loading.tsx` and `error.tsx` — automatic suspense boundaries and error pages per route segment
+- `not-found.tsx` — renders when `notFound()` is called (equivalent to throwing a 404 exception)
+
+---
+
+### Server Components vs Client Components · **2 days**
+
+**What a PHP developer needs to understand:**
+Server Components are the default. They run only on the server, can access the DB directly,
+and produce zero JavaScript in the browser. `"use client"` at the top of a file opts into
+the browser runtime — that component and all its children become client-side.
+
+**The rule:** push `"use client"` as far down the tree as possible.
+A page that is 95% static data + 5% interactive button should have one `"use client"` component
+for the button, not a `"use client"` page that fetches everything client-side.
+
+**Key concepts:**
+- Server Component: no `useState`, no `useEffect`, no browser APIs. Direct `async/await` DB calls. Zero JS shipped.
+- Client Component: full React. Can use hooks. Receives serialized data from server as props.
+- The boundary: you can pass data from server to client components as props.
+  You cannot pass functions or non-serializable objects.
+- `Suspense`: wrap a slow server component in `<Suspense fallback={<Skeleton />}>` —
+  the page streams to the browser, skeleton shows while the slow part loads
+
+---
+
+### Data Fetching Patterns · **3 days**
+
+**What a PHP developer needs to understand:**
+There are three distinct data fetching patterns in App Router. Using the wrong one
+is the most common mistake when coming from a traditional SPA background.
+
+| Pattern | Where | When |
+|---|---|---|
+| `async` Server Component | Server, at render | Data needed for initial HTML — schedule, billing dashboard |
+| Server Action (`"use server"`) | Server, called from client | Form submissions, mutations — record payment, create lesson |
+| `fetch` / SWR in Client Component | Browser | Data that changes in real-time or needs client-side filtering |
+
+**Key concepts:**
+- Server Actions replace `fetch` to your own API for mutations — the form submits, Next.js calls a server function,
+  revalidates the cache, and the component re-renders. No API endpoint needed.
+- `revalidatePath('/contracts')` after a mutation — forces the server component to re-fetch on next render
+- `cache: 'no-store'` on a server component fetch — disables caching, always fresh (like no-cache in HTTP)
+- `unstable_cache` — cache expensive DB queries with explicit tags, invalidate by tag on mutation
+
+---
+
+### Optimistic UI · **2 days**
+
+**Anchor:** Recording a payment — the counter decrements immediately while the server action runs.
+
+**What a PHP developer needs to understand:**
+Optimistic UI = update the UI immediately with the expected result, then confirm or revert
+when the server responds. Without it, every mutation feels slow.
+
+**Key concepts:**
+- `useOptimistic` hook: takes current state and an update function.
+  Applies the update immediately. If the server action fails, reverts automatically.
+- `useTransition` + `startTransition`: wrap the server action call — while pending, UI stays interactive
+  (no full-page freeze while the action runs)
+- Revert on error: catch the server action error in the component, call `showToast("error")`,
+  the optimistic state automatically reverts because `useOptimistic` was not committed
+
+```tsx
+const [optimisticPayments, addOptimistic] = useOptimistic(payments, (state, newPayment) => [...state, newPayment])
+
+async function handleRecord(data: FormData) {
+  addOptimistic({ id: "temp", amount: data.get("amount"), ...})
+  await recordPaymentAction(data) // server action
+}
+```
+
+---
+
+### Form Handling Without Libraries · **2 days**
+
+**Anchor:** Every modal in the admin panel — AddLesson, RecordPayment, CreatePackage.
+
+**What a PHP developer needs to understand:**
+You do not need Formik, React Hook Form, or Zod for forms in an internal tool.
+Native `FormData` + Server Actions + inline validation is enough and produces less code.
+
+**Key concepts:**
+- `<form action={serverAction}>` — native HTML form with a Server Action. No `onSubmit`, no `preventDefault`.
+  Submits on Enter by default, works without JavaScript.
+- `FormData` in the Server Action: `const name = formData.get("name") as string`
+- Return validation errors from the action: `return { error: "Name is required" }` → render in component
+- `useFormState` (React 19: `useActionState`) — wraps a server action to capture its return value in state
+- For client-side validation (before submit): simple `if (!name.trim())` — no library needed
+
+---
+
+### Integration Patterns with Symfony API · **2 days**
+
+**Anchor:** `next.config.mjs` rewrites — already configured.
+Extend with: auth token injection, error normalization, typed response handling.
+
+**Key concepts:**
+- All `/api/*` requests rewritten to `${SYMFONY_API_URL}/api/*` — Next.js is a proxy, not the backend
+- Auth: JWT stored in an `httpOnly` cookie (set by Next.js middleware on login, not accessible to JS).
+  On each proxy request, Next.js reads the cookie and adds `Authorization: Bearer {token}` header.
+- Typed responses: create `api.ts` wrapper around `fetch` that throws `ApiError` on non-2xx responses
+  and returns typed data — no `response.json() as any` scattered through the codebase
+- Error normalization: Symfony returns `{ title, detail, violations }` (API Problem spec).
+  Next.js maps this to a consistent `{ message, fieldErrors }` shape before it reaches components.
+
+---
+
+### Next.js Middleware (Auth Guard) · **1 day**
+
+**Anchor:** `middleware.ts` in project root — redirect unauthenticated users to `/login`.
+
+**Key concepts:**
+- Middleware runs before every request, at the edge (before the server component renders)
+- JWT verification in middleware: decode the cookie, check expiry, redirect if invalid
+- Matcher config: only run on `/(admin)/*` routes, skip `/login` and `/api/*`
+- The middleware cannot use Node.js APIs — it runs in the Edge Runtime (Web APIs only)
+
+---
+
+## Go for Symfony Developers
+
+> Go as a second backend language for microservice extraction.
+> Framed entirely in terms of what transfers from PHP/Symfony and what is genuinely different.
+
+---
+
+### What Transfers Directly
+
+| PHP/Symfony concept | Go equivalent |
+|---|---|
+| Type hints everywhere (`string`, `int`, custom classes) | Static typing everywhere — same discipline, enforced by compiler |
+| Interface + implementation separation | `interface{}` works identically — Go interfaces are implicit (no `implements`) |
+| Value objects (immutable, no setters) | Structs with unexported fields + constructor function |
+| `readonly` properties | Unexported fields + no setter methods |
+| Explicit error handling (no silent failures) | `error` return value — Go makes this more explicit than PHP |
+| `final` classes (no inheritance) | Go has no inheritance — composition is the only option |
+| `#[MapRequestPayload]` validation | `encoding/json` + manual validation or `go-playground/validator` |
+| Named constructors (`Lesson::schedule(...)`) | Constructor functions: `func NewLesson(date time.Time, ...) (*Lesson, error)` |
+
+### What Is Genuinely Different
+
+**No dependency injection container.**
+In Symfony, `services.yaml` wires everything. In Go, you wire manually in `main.go` or a `bootstrap.go`.
+This is initially uncomfortable but forces you to understand what depends on what.
+There is no magic — if it compiles, the dependency graph is visible in code.
+
+```go
+// main.go — this is your services.yaml
+db := postgres.New(cfg.DatabaseURL)
+lessonRepo := lesson.NewPostgresRepository(db)
+schedulingService := scheduling.NewService(lessonRepo)
+handler := http.NewCreateLessonHandler(schedulingService)
+```
+
+**No exceptions.**
+Go functions return `(result, error)`. You check `if err != nil` after every call that can fail.
+This is not boilerplate — it is explicit control flow. Coming from PHP, this feels verbose.
+After a month, you miss it in PHP because silent exception swallowing becomes visible.
+
+```go
+lesson, err := repo.FindByID(ctx, id)
+if err != nil {
+    return nil, fmt.Errorf("find lesson %s: %w", id, err)
+}
+```
+
+**Goroutines are not threads.**
+A goroutine costs ~2KB of stack (a thread costs ~1MB). You can run 100,000 concurrently.
+The mental model: `goroutine` = a lightweight coroutine. `channel` = typed pipe between goroutines.
+This is how Go handles the equivalent of Symfony Messenger async workers — but built into the language.
+
+**No `foreach` — `range` instead.**
+```go
+for _, lesson := range lessons {
+    // lesson is a copy, not a reference
+}
+```
+
+---
+
+### Practical Stack
+
+| Purpose | Library | Why |
+|---|---|---|
+| HTTP router | `go-chi/chi` | Lightweight, middleware-first, idiomatic. No magic. |
+| DB queries | `sqlc` | Generate type-safe Go code from raw SQL. You write SQL, not ORM magic. |
+| DB migrations | `golang-migrate/migrate` | Same as Doctrine migrations but for raw SQL |
+| Config | `spf13/viper` | Reads from env, files, or flags. Equivalent to Symfony `config/` |
+| Logging | `rs/zerolog` | Structured JSON logging. Same output as Monolog with JsonFormatter. |
+| Testing | `testify` | Assertions + mocking. Table-driven tests are idiomatic Go. |
+| HTTP client | `net/http` (stdlib) | No third-party needed for basic HTTP calls |
+
+---
+
+### Which Part of language-school-api to Extract in Go
+
+**Best candidate: `Scheduling` BC** — specifically the conflict detection and slot availability service.
+
+Reasons:
+1. **No complex domain logic** — it checks time intervals and returns a boolean. Pure function territory.
+2. **High call frequency** — every lesson creation + every calendar render calls it. Go's throughput is 10x PHP-FPM.
+3. **No Doctrine dependency** — can use `sqlc` directly against the same Postgres DB.
+4. **Clear interface** — one gRPC service, two RPCs: `CheckSlotAvailability` and `GetLessonsInRange`.
+5. **Stateless** — no session, no auth state, no complex dependencies. Easy to deploy independently.
+
+**What you build:**
+```
+language-school-scheduling/
+  cmd/
+    server/
+      main.go              ← wire everything here
+  internal/
+    lesson/
+      repository.go        ← sqlc-generated queries
+      service.go           ← conflict detection logic
+    grpc/
+      handler.go           ← gRPC server implementation
+  proto/
+    scheduling.proto       ← service definition (shared with PHP client)
+  migrations/              ← golang-migrate SQL files
+  Dockerfile
+```
+
+**What you learn by doing this:**
+- Manual dependency wiring (no container) — you understand every dependency in the system
+- `sqlc`: write SQL, get type-safe Go functions. Teaches you the value of explicit queries over ORM.
+- gRPC in Go: the idiomatic way, without a framework. Protobuf code generation.
+- Table-driven tests: Go's testing pattern — one test function, many input cases in a slice
+- Docker multi-stage build for Go: final image is ~10MB (vs ~300MB for PHP-FPM). Understand why.
+
+---
+
+### Go Time Estimates
+
+| Topic | Days | Blocks |
+|---|---|---|
+| Go basics (types, structs, interfaces, errors, range) | 5 | Nothing |
+| `net/http` + `chi` HTTP server | 3 | Go basics |
+| `sqlc` + `golang-migrate` | 3 | Go basics |
+| Goroutines + channels (concurrency) | 7 | Go basics |
+| gRPC + Protobuf | 5 | Go basics |
+| Table-driven tests + testify | 3 | Go basics |
+| Full microservice extraction (Scheduling) | 10 | All of the above |
+
+**Total to production-ready Go microservice: ~36 focused days.**
+
+---
+
+## Reference Catalog
+
+> All original topic descriptions. Use this as a lookup when implementing.
+> The phased plan above tells you *when*. This tells you *what exactly to build*.
 
 ---
 
@@ -467,8 +1337,7 @@ These are features that make business sense for a language school and each intro
 **Technical consequence:**
 - OLTP (operational DB) is wrong for analytics — slow aggregations, locks
 - Separate OLAP read store (ClickHouse or Postgres with materialized views)
-- Built from Kafka event stream (see Kafka section above)
-- **New problem:** retroactive analytics — when you add a new metric, you need to replay all past events to populate history
+- Built from Kafka event stream (see Group 1) — retroactive analytics: replay all past events to populate history
 - Solution: event log in Kafka is the source of truth, projections are always rebuildable
 
 ---
@@ -660,9 +1529,6 @@ over time or eroding? Makes invisible inefficiencies visible.
 ---
 
 ## Group 11 — External Infrastructure
-
-> These topics require integrating external systems and cloud services.
-> Each one is a real production concern — not a toy integration.
 
 ---
 
@@ -890,71 +1756,203 @@ connections, loses in-flight Messenger messages.
 
 ---
 
-## Suggested Learning Order
+## Group 12 — Search, Real-Time, AI & Protocols
+
+---
+
+### Elasticsearch (Full-Text Search + Analytics)
+
+**Where it lives in this domain:** Progress Log BC. Professor searches across hundreds of
+lesson notes: "sve beleške gde sam radio subjunctive sa studentima B1 nivoa u poslednjih 6 meseci".
+Postgres `tsvector` handles simple keyword search — Elasticsearch handles everything else.
+
+**What you build:**
+- `elasticsearch/elasticsearch-php` client in Symfony
+- Index: `progress_entries` with custom analyzer for Serbian language (stopwords, stemming)
+- Mappings: `content` (text, analyzed), `tags` (keyword, not analyzed), `lessonDate` (date),
+  `studentId` (keyword), `level` (keyword)
+- Queries: `match` (relevance), `term` (exact tag filter), `range` (date window),
+  `highlight` (show matched fragment in UI), `aggregations` (tag frequency per student)
+- Sync strategy: `ProgressEntryCreated` event → Elasticsearch indexer via Messenger
+- Reindex command: `app:reindex progress-entries` — replays all entries into a fresh index,
+  then alias swap (zero-downtime reindex)
+
+**What you learn:**
+- Inverted index — how full-text search actually works under the hood
+- The difference between `text` (analyzed, tokenized) and `keyword` (exact match) field types
+- Relevance scoring (BM25) — why "Italian grammar B2" ranks higher than "grammar"
+- Index aliases — how to reindex without downtime (blue/green for data)
+- Eventual consistency between Postgres (write) and Elasticsearch (read) — and why that is acceptable
+
+---
+
+### Mercure / Server-Sent Events (Real-Time Dashboard)
+
+**Where it lives:** Professor marks a lesson as held → the unpaid counter on the dashboard
+decrements immediately. Import job finishes in background → "Import complete: 47 lessons"
+banner appears without page refresh.
+
+**What you build:**
+- Symfony Mercure bundle — runs a Mercure Hub (SSE broker) as a separate process
+- On `LessonHeld` event: Symfony publishes to Mercure topic `billing/professor-1`
+- Next.js frontend subscribes via `EventSource` — receives JSON patch, updates React state
+- Topics: `dashboard/stats`, `import/job-{id}`, `alerts/professor`
+- Auth: JWT-signed Mercure subscription token (professor can only subscribe to their own topics)
+
+**What you learn:**
+- SSE vs WebSockets: SSE is unidirectional (server → client), HTTP/1.1 compatible,
+  auto-reconnects, works through Cloudflare without special config — correct choice here
+- Mercure protocol: topic-based pub/sub over SSE, built on HTTP
+- The difference between polling (client asks every N seconds), long-polling (client hangs
+  until response), and SSE (server pushes when ready)
+- Backpressure: what happens when the client is slower than the server publishes
+
+---
+
+### GraphQL (when the second client arrives)
+
+**When:** Student self-service portal (mobile app or separate web app) needs different
+data shapes than the admin panel. Admin needs full contract details; student needs only
+"remaining lessons" and "next payment date".
+
+**What you build:**
+- `webonyx/graphql-php` or API Platform with GraphQL mode
+- Schema: `Student`, `Contract`, `Lesson`, `ProgressEntry` types
+- Queries: `student(id)`, `mySchedule(from, to)`, `unpaidLessons`
+- Mutations: `recordPayment`, `cancelLesson`, `createLesson`
+- Subscriptions (via Mercure): `onLessonStatusChanged`
+- DataLoader pattern: batch-load students for N lessons in one query instead of N queries
+
+**What you learn:**
+- N+1 problem — GraphQL makes it worse than REST if you don't handle it. `lessonList` returns
+  100 lessons, each with a `student` field → 100 separate Student queries. DataLoader batches
+  these into one `SELECT WHERE id IN (...)`
+- Schema-first vs code-first design
+- The resolver chain — how a GraphQL query maps to domain queries
+- Authorization at field level — student can query `contract.remainingLessons` but not
+  `contract.totalPaid` (that's the professor's data)
+- Why GraphQL is **not always better than REST** — for a single client with known query patterns,
+  REST is simpler. GraphQL pays off when clients are autonomous.
+
+---
+
+### gRPC (Internal Microservice Communication)
+
+**When:** Scheduling is extracted as a standalone microservice (Phase 10). It needs to
+answer: "does student X have a lesson on date Y?" — called synchronously from the Billing
+service when computing next payment due date.
+
+**What you build:**
+- `.proto` file defining the contract:
+  ```proto
+  service SchedulingService {
+    rpc GetLessonsByStudent (StudentLessonsRequest) returns (LessonList);
+    rpc CheckSlotAvailability (SlotRequest) returns (AvailabilityResponse);
+    rpc StreamUpcomingLessons (StreamRequest) returns (stream Lesson);
+  }
+  ```
+- Symfony gRPC server (via `spiral/roadrunner-grpc`)
+- Billing service calls Scheduling via generated PHP stub — strongly typed, no JSON parsing
+- Server-side streaming: `StreamUpcomingLessons` pushes lessons as they are processed
+  (instead of waiting for all N lessons to load before responding)
+
+**What you learn:**
+- Protobuf binary encoding — why it is 5-10x smaller and faster than JSON
+- HTTP/2 multiplexing — multiple gRPC calls over one connection, no head-of-line blocking
+- The difference between unary (request/response), server streaming, client streaming,
+  and bidirectional streaming RPC
+- Code generation — the `.proto` file is the contract, both sides are generated from it.
+  Change the `.proto` → regenerate → compile error if either side is out of date
+- When gRPC beats REST: internal sync calls between services you control.
+  When REST beats gRPC: public APIs, browser clients, anything behind Cloudflare
+
+---
+
+### MCP — Model Context Protocol (AI Integration)
+
+**Where it lives:** Professor opens Claude and types: "Koji studenti su imali više od 2 otkazana
+časa ovog meseca?" or "Zakaži Ani Marković čas za utorak u 17h ako je slobodna."
+Claude calls your MCP server, which calls your API, and returns a structured answer.
+
+**What you build:**
+- MCP server as a Symfony HTTP endpoint (SSE transport)
+- Tools exposed to Claude:
+  - `get_unpaid_lessons(period?)` → returns list with amounts
+  - `get_student_schedule(studentId, from, to)` → returns lesson list
+  - `check_slot_availability(date, time)` → returns boolean + conflicting lesson if any
+  - `record_payment(contractId, amount, date)` → executes command, returns new balance
+  - `create_lesson(studentId, date, time, type)` → validates conflict, creates lesson
+  - `get_debt_aging_report` → returns aging buckets as structured data
+- Resources exposed:
+  - `student://stu_123` → Claude can "load" a student's full context into its window
+  - `contract://ctr_456` → billing snapshot + payment history
+- Auth: MCP client (Claude Desktop) authenticates with a personal API token
+
+**What you learn:**
+- MCP protocol: tools (actions Claude can take), resources (data Claude can read),
+  prompts (reusable templates), sampling (Claude can ask the server to call another LLM)
+- SSE transport: MCP uses Server-Sent Events for streaming tool results
+- Tool schema design — how to define inputs so Claude calls the right tool with the right params
+- The difference between giving Claude read-only access (safe) and write access (needs
+  confirmation flow — MCP supports "human in the loop" confirmations before executing mutations)
+- Security: MCP server must validate every call as if it came from an untrusted client —
+  Claude is a client, not a trusted system
+
+---
+
+### OpenTelemetry Collector (Observability Pipeline)
+
+**Where it lives:** You already have OTel instrumentation sending to Jaeger directly.
+The Collector sits in the middle and becomes the single receiver for all signals.
 
 ```
-Phase 1 — Foundation
-  Docker Compose (local parity)
-  Domain Events (in-process)
-  RabbitMQ + Messenger transports
-  Dead Letter Queue
-
-Phase 2 — Reliability
-  Outbox Pattern
-  Idempotency
-  Optimistic Locking
-  Lesson Conflict Detection (temporal invariant)
-
-Phase 3 — Observability
-  Structured Logging
-  Sentry (error tracking)
-  Distributed Tracing (OpenTelemetry + Jaeger)
-  Prometheus + Grafana (metrics)
-
-Phase 4 — Advanced State
-  Event Sourcing (Billing BC)
-  Read Models + Redis projections
-  Redis advanced data structures
-
-Phase 5 — Business Features (solo professor)
-  Progress Log + full-text search (Postgres FTS)
-  Make-up Lesson Tracking (new aggregate)
-  Lesson Gap Detection (scheduled job)
-  Debt Aging Report (Money value object)
-  Contract Renewal Flow (Saga extension)
-
-Phase 6 — Coordination
-  Saga / Process Manager (Enrollment + Renewal)
-  Scheduled Jobs (reminders, expiry, gap detection)
-  Churn Signal Policy object
-
-Phase 7 — Infrastructure
-  CI/CD (GitHub Actions)
-  AWS S3 + MinIO (presigned URLs)
-  AWS SES + bounce handling
-  Cloudflare (WAF, rate limiting)
-  Vault / Secrets Manager
-
-Phase 8 — Scale & Reporting
-  Kafka + Reporting Service
-  CQRS with separate read DB
-  Cohort analysis + Effective rate tracker
-  Financial forecasting + Tax export
-
-Phase 9 — Safety & Compliance
-  Consumer-Driven Contract Testing (Pact)
-  Architecture Testing (Deptrac)
-  GDPR / Crypto-shredding
-  Zero-downtime deployment
-
-Phase 10 — Product Expansion
-  Stripe integration (idempotency + reconciliation)
-  Invoice PDF (async, S3, CDN)
-  Recurring scheduling (rrule)
-  JWT RBAC (if multi-teacher ever needed)
+Symfony → OTel Collector → Jaeger      (traces)
+                         → Prometheus  (metrics)
+                         → Loki        (logs)
+                         → Sentry      (errors, via OTLP exporter)
 ```
 
-Each phase builds on the previous. You can stop at any phase and have a coherent, production-grade system.
+**What you build:**
+- `otelcol` container in Docker Compose
+- `receivers`: OTLP (from Symfony), `prometheus` (scrape `/metrics`)
+- `processors`:
+  - `filter`: drop health check traces (`/health`, `/metrics`)
+  - `tail_sampling`: keep 100% of error traces, 1% of success traces (cost control)
+  - `batch`: buffer before export (reduces network calls)
+  - `resource`: attach `service.name`, `deployment.environment` to every signal
+- `exporters`: Jaeger, Prometheus remote write, Loki, Sentry OTLP
+
+**What you learn:**
+- The three pillars of observability: traces (request paths), metrics (aggregates),
+  logs (events) — and why you need all three
+- Tail-based vs head-based sampling — head-based decides at request start (fast, loses context),
+  tail-based decides after the full trace is assembled (can keep all errors, drop boring successes)
+- The Collector as a buffer: if Jaeger goes down, the Collector queues and retries — your app is not affected
+- OTLP (OpenTelemetry Protocol) as the universal wire format — one SDK, any backend
+
+---
+
+### ELK / OpenSearch (Log Aggregation)
+
+**Where it lives:** Every Symfony worker, every HTTP request, every Messenger handler emits
+structured JSON logs. Right now they go to `var/log/prod.log` — unqueryable, lost on redeploy.
+
+**What you build:**
+- Filebeat agent: tails `var/log/*.json`, ships to OpenSearch (open-source Elasticsearch fork)
+- Index template: auto-apply correct field mappings for known fields (`level`, `traceId`, `contractId`)
+- Index lifecycle: hot (7 days, SSD) → warm (30 days, HDD) → delete
+- OpenSearch Dashboards (Kibana fork):
+  - Discover: full-text search across all logs
+  - Dashboard: error rate per hour, slow query count, RabbitMQ consumer lag over time
+  - Alert: `level:error` count > 10 in 5 minutes → Slack notification
+
+**What you learn:**
+- Log aggregation pipeline: app → shipper (Filebeat) → buffer (optional: Logstash/Vector) → store (OpenSearch)
+- Index lifecycle management — logs are time-series data, old data is cheap to move to slower storage
+- The difference between structured logging (what you build) and log parsing (what you avoid):
+  if your logs are already JSON, Filebeat ships them without transformation — no Grok patterns, no fragility
+- Correlation: `traceId` field in every log line links logs to Jaeger traces — one click from a
+  slow trace to the exact log lines that ran during it
 
 ---
 
@@ -983,3 +1981,10 @@ Each phase builds on the previous. You can stop at any phase and have a coherent
 | Event schema contract safety | Pact (consumer-driven) |
 | PII deletion with event sourcing | Crypto-shredding |
 | Zero-downtime schema changes | Additive migrations only, deploy before code |
+| Full-text search | Elasticsearch (complex) or Postgres FTS (simple) |
+| Real-time dashboard updates | Mercure / SSE |
+| AI natural language queries | MCP server |
+| Internal microservice sync calls | gRPC |
+| Multiple autonomous API clients | GraphQL + DataLoader |
+| Log aggregation and alerting | OpenSearch + Filebeat |
+| Second backend language | Go (chi + sqlc) |
