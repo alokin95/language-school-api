@@ -56,3 +56,4 @@ docker-compose.override.yml
 .phpstan.cache
 /.phpstan-tmp/
 ###< phpstan/phpstan ###
+config/reference.php
