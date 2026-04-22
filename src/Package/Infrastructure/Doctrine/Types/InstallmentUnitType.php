@@ -8,6 +8,8 @@ use App\Package\Domain\Enum\InstallmentUnit;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
+use function is_string;
+
 class InstallmentUnitType extends Type
 {
     public const string NAME = 'installment_unit';

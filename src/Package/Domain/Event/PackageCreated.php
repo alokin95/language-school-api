@@ -11,7 +11,7 @@ use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\ValueObject\Money;
 
-class NewPackageAdded extends DomainEvent
+class PackageCreated extends DomainEvent
 {
     public function __construct(
         public PackageId $packageId,
@@ -29,7 +29,7 @@ class NewPackageAdded extends DomainEvent
 
     public function eventType(): string
     {
-        return EventType::NewPackageAdded->value;
+        return EventType::PackageCreated->value;
     }
 
     public function payload(): array

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Package\Domain\Entity;
 
 use App\Package\Domain\Enum\PricingModel;
-use App\Package\Domain\Event\NewPackageAdded;
+use App\Package\Domain\Event\PackageCreated;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Domain\Entity\AggregateRoot;
@@ -130,7 +130,7 @@ class Package extends AggregateRoot
             $installmentPlan,
         );
 
-        $package->recordEvent(new NewPackageAdded(
+        $package->recordEvent(new PackageCreated(
             $packageId,
             $name,
             $numberOfLessons,

@@ -9,6 +9,8 @@ use App\Shared\ValueObject\Money;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
+use function is_array;
+use function is_string;
 use function json_decode;
 use function json_encode;
 

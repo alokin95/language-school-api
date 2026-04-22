@@ -23,7 +23,7 @@ class FixedClock implements Clock
     }
 
     /**
-     * @throws \DateMalformedStringException
+     * @throws DateMalformedStringException
      */
     public function create(string $date): DateTimeImmutable
     {

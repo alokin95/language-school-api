@@ -6,5 +6,5 @@ namespace App\Package\Domain\Enum;
 
 enum EventType: string
 {
-    case NewPackageAdded = 'package.new-package-added';
+    case PackageCreated = 'package.package-created';
 }
