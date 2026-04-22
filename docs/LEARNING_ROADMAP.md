@@ -52,11 +52,12 @@ The European remote market (Netherlands, Germany, UK, Scandinavia) values:
 3. **Observability ownership** — senior devs who can operate what they build (OTel, Grafana, Sentry)
 4. **Full-stack credibility** — a solo dev who can own a feature end-to-end without blocking on a frontend team
 5. **Go as a second language** — microservice extraction, cloud-native tooling
+6. **Cloud-native operations** — Kubernetes, Terraform, ArgoCD: the infra stack now expected at senior/lead level
+7. **Security posture** — Keycloak/OIDC, Snyk in CI, service mesh mTLS: compliance-aware engineering
 
 Avoid over-investing in:
 - Frontend frameworks beyond what you need for this project
 - AI/ML from scratch (use APIs, don't build models)
-- Kubernetes until you need it (it needs a team to operate safely)
 - Bleeding-edge JS tooling (it changes every 6 months)
 
 **The honest positioning:** a PHP/Symfony developer who deeply understands DDD, event-driven
@@ -383,7 +384,24 @@ Grafana dashboards: one per BC, one business dashboard showing today's revenue a
 ---
 
 <a id="p2-8"></a>
-#### 2.8 Scheduled Jobs · **3 days**
+#### 2.8 k6 Load Testing · **3 days**
+*→ [catalog](#k6-load-testing)*
+
+**Anchor:** `GET /api/packages` endpoint — run k6 against it with Prometheus + Grafana already running from 2.7. Interpret p95 latency, RPS, and error rate on dashboards you just built.
+
+**Why now:** Prometheus and Grafana are live. You have the metrics infrastructure to interpret results. Without it, load test numbers are meaningless — you cannot correlate VUs to queue depth, DB connection pool exhaustion, or worker lag.
+
+**Key concepts:**
+- Virtual users (VUs) vs requests per second — VUs model concurrency, RPS measures throughput
+- p95/p99 latency: 95th percentile is the "worst normal" — the number you SLA against, not the average
+- Ramp-up stages: `{ duration: "30s", target: 50 }` — find the breaking point incrementally, not all at once
+- Thresholds as pass/fail: `http_req_duration: ["p(95)<500"]` — load test fails CI if p95 exceeds 500ms
+- Correlate with Grafana: while k6 runs, watch `app_rabbitmq_queue_depth` and DB connection pool — the bottleneck is rarely where you expect
+
+---
+
+<a id="p2-9"></a>
+#### 2.9 Scheduled Jobs · **3 days**
 *→ [catalog](#scheduled-jobs)*
 
 **Anchor:** `Billing` BC — `PaymentReminderJob`, `ExpiredPackageJob`.
@@ -397,8 +415,8 @@ Grafana dashboards: one per BC, one business dashboard showing today's revenue a
 
 ---
 
-<a id="p2-9"></a>
-#### 2.9 Saga / Process Manager (Enrollment + Renewal) · **10 days**
+<a id="p2-10"></a>
+#### 2.10 Saga / Process Manager (Enrollment + Renewal) · **10 days**
 *→ [catalog](#saga--process-manager-enrollment-flow)*
 
 **Anchor:** New `EnrollmentSaga` class spanning `Student`, `Scheduling`, and `Billing` BCs.
@@ -413,8 +431,8 @@ Saga state persisted in `sagas` table. Compensating actions on failure.
 
 ---
 
-<a id="p2-10"></a>
-#### 2.10 Strangler Fig (Mock → Real API migration) · **ongoing**
+<a id="p2-11"></a>
+#### 2.11 Strangler Fig (Mock → Real API migration) · **ongoing**
 *→ [catalog](#strangler-fig-pattern)*
 
 **Anchor:** `next.config.mjs` rewrites already exist.
@@ -427,8 +445,8 @@ Migration order: `POST /api/packages` (done) → students → engagements → co
 
 ---
 
-<a id="p2-11"></a>
-#### 2.11 Feature Flags · **2 days**
+<a id="p2-12"></a>
+#### 2.12 Feature Flags · **2 days**
 *→ [catalog](#feature-flags-proper-backend)*
 
 **Anchor:** Replace hardcoded `FEATURES` object in Next.js with `GET /api/feature-flags` from Symfony.
@@ -441,8 +459,8 @@ Migration order: `POST /api/packages` (done) → students → engagements → co
 
 ---
 
-<a id="p2-12"></a>
-#### 2.12 AWS SES + Bounce Handling · **2 days**
+<a id="p2-13"></a>
+#### 2.13 AWS SES + Bounce Handling · **2 days**
 *→ [catalog](#aws-ses-transactional-email)*
 
 **Anchor:** `Billing` BC — payment confirmation emails. Bounce webhook → `StudentEmailInvalidated` event.
@@ -455,8 +473,8 @@ Migration order: `POST /api/packages` (done) → students → engagements → co
 
 ---
 
-<a id="p2-13"></a>
-#### 2.13 Consumer-Driven Contract Testing (Pact) · **4 days**
+<a id="p2-14"></a>
+#### 2.14 Consumer-Driven Contract Testing (Pact) · **4 days**
 *→ [catalog](#consumer-driven-contract-testing-pact)*
 
 **Anchor:** `Billing` BC defines Pact consumer contract for `LessonHeld` event.
@@ -469,8 +487,8 @@ Migration order: `POST /api/packages` (done) → students → engagements → co
 
 ---
 
-<a id="p2-14"></a>
-#### 2.14 Architecture Testing (Deptrac) · **2 days**
+<a id="p2-15"></a>
+#### 2.15 Architecture Testing (Deptrac) · **2 days**
 *→ [catalog](#architecture-testing-deptrac)*
 
 **Anchor:** `deptrac.yaml` in project root. CI step in `test.yml`.
@@ -483,8 +501,25 @@ Rules: no cross-BC direct imports, no domain importing infrastructure.
 
 ---
 
-<a id="p2-15"></a>
-#### 2.15 Cloudflare · **1 day**
+<a id="p2-16"></a>
+#### 2.16 DevSecOps / Snyk · **2 days**
+*→ [catalog](#devsecops--snyk)*
+
+**Anchor:** `.github/workflows/test.yml` — add a Snyk scan step after the existing `deptrac` step. Snyk checks `composer.lock` for CVEs and scans the `Dockerfile` for image vulnerabilities.
+
+**Why now:** CI pipeline is mature (Deptrac, Pact, PHPStan all run). Security scanning slots in as one more gate before deploy. Adding it here completes the CI/CD story before the infra complexity of K8s begins.
+
+**Key concepts:**
+- `snyk test` scans `composer.lock` for known CVEs in dependencies — fails CI on high-severity findings
+- `snyk container test` scans the built Docker image — catches vulnerable base image layers
+- `snyk iac test` scans Dockerfiles and compose files for misconfigurations (e.g. running as root, `latest` tag)
+- Snyk PR checks: opens automatic PRs to bump vulnerable packages — you merge, not chase CVEs manually
+- SBOM (Software Bill of Materials): Snyk generates a machine-readable inventory of all dependencies — required for enterprise contracts
+
+---
+
+<a id="p2-17"></a>
+#### 2.17 Cloudflare · **1 day**
 *→ [catalog](#cloudflare-dns-ddos-waf)*
 
 **Anchor:** DNS + WAF in front of the admin panel.
@@ -498,8 +533,94 @@ Rate limit: `POST /api/lessons/import/preview` — max 5 requests/minute per IP.
 
 ---
 
-<a id="p2-16"></a>
-#### 2.16 API Platform · **5 days**
+<a id="p2-18"></a>
+#### 2.18 Kubernetes (K8s) · **10 days**
+*→ [catalog](#kubernetes-k8s)*
+
+**Anchor:** Deploy the full system — Symfony PHP-FPM, nginx, RabbitMQ workers, OutboxRelay, Symfony Scheduler — as a K8s cluster. Start with a local `kind` or `minikube` cluster, then move to a managed provider (DigitalOcean DOKS or AWS EKS).
+
+**Why now:** By this point the system has multiple async services running simultaneously: RabbitMQ consumers, OutboxRelay, Scheduler, and the HTTP app. Docker Compose works on one machine but cannot restart crashed workers, scale consumers under load, or roll out new versions without downtime. K8s solves all three.
+
+**Key concepts:**
+- Pod vs Deployment vs StatefulSet: PHP-FPM workers are Deployments (stateless, scalable); Postgres and RabbitMQ are StatefulSets (need stable network identity and persistent storage)
+- Service discovery: `billing-worker.default.svc.cluster.local` — services find each other by name, not IP
+- HorizontalPodAutoscaler: scale RabbitMQ consumers automatically when queue depth exceeds a threshold (integrates with Prometheus via KEDA)
+- ConfigMap + Secret: replace `.env` files — config injected at runtime, not baked into the image
+- Liveness vs readiness probes: liveness restarts a crashed container; readiness removes it from the load balancer until it is ready — both are mandatory for zero-downtime deploys
+- Rolling update strategy: `maxSurge: 1, maxUnavailable: 0` — new pod starts, passes readiness check, then old pod terminates. Zero HTTP downtime.
+
+---
+
+<a id="p2-19"></a>
+#### 2.19 Terraform · **5 days**
+*→ [catalog](#terraform)*
+
+**Anchor:** IaC definition for the infrastructure K8s runs on: managed K8s cluster, Postgres (RDS or DigitalOcean Managed DB), Redis (ElastiCache or managed), S3 bucket with lifecycle rules, DNS records, Cloudflare WAF rules.
+
+**Why now:** K8s cluster was created manually. That means you cannot reproduce it. Terraform turns the infra into code: version-controlled, reviewable, reproducible. Disaster recovery goes from "remember what you clicked" to `terraform apply`.
+
+**Key concepts:**
+- Declarative IaC: describe desired state, Terraform computes the diff and applies only changes — `terraform plan` shows what will change before it happens
+- State file: Terraform tracks what it created in `terraform.tfstate` — store it remotely (S3 + DynamoDB lock) so it is not lost on a laptop
+- Modules: reusable infrastructure components — a `k8s-cluster` module used across staging and production with different variable values
+- `terraform destroy` for ephemeral environments: spin up a full clone of production for a load test, destroy it after. Pays for itself on the first performance regression hunt.
+- Provider ecosystem: one tool manages AWS, DigitalOcean, Cloudflare, GitHub, and Kubernetes resources — no separate CLI per service
+
+---
+
+<a id="p2-20"></a>
+#### 2.20 ArgoCD / GitOps · **4 days**
+*→ [catalog](#argocd--gitops)*
+
+**Anchor:** Git repository as the single source of truth for K8s manifests. ArgoCD watches the repo and syncs the cluster state to match. A merged PR to `main` is the deploy — no SSH, no `kubectl apply`, no CI deploy step.
+
+**Why now:** Terraform manages infra. ArgoCD manages what runs on it. Together they mean the entire system state — infra and application — is defined in git. Roll back = revert a commit.
+
+**Key concepts:**
+- GitOps principle: the cluster state is always a reflection of what is in git — drift is detected and flagged automatically
+- App of Apps pattern: one ArgoCD `Application` pointing to a directory of other `Application` manifests — each BC or service has its own ArgoCD app, all managed from one root
+- Sync policy: `automated: { prune: true, selfHeal: true }` — ArgoCD applies changes on merge and corrects manual `kubectl` changes automatically
+- Environment promotion: `staging` branch → staging cluster; PR merge to `main` → production cluster. Same manifests, different values via Helm or Kustomize overlays.
+- Audit log: every deploy is a git commit with author, timestamp, and diff — better audit trail than any deploy log
+
+---
+
+<a id="p2-21"></a>
+#### 2.21 API Gateway (Kong) · **4 days**
+*→ [catalog](#api-gateway-kong)*
+
+**Anchor:** Kong sits in front of all services in the K8s cluster. Route `/api/scheduling/*` to the Scheduling service, `/api/billing/*` to the Billing service, `/api/packages/*` to the Package service. Symfony no longer needs to route between BCs internally.
+
+**Why now:** Multiple services are running in K8s. Each currently exposes its own port and auth logic. Kong centralizes: rate limiting, JWT validation, request logging, and routing — once, at the edge, not duplicated in every service.
+
+**Key concepts:**
+- Declarative config via `KongIngress` CRD — Kong config lives in K8s manifests, managed by ArgoCD like everything else
+- Rate limiting plugin: `rate-limiting` per consumer per route — replaces the Cloudflare rate limit for API-level granularity
+- JWT plugin: Kong validates the JWT signature before the request reaches Symfony — invalid tokens never hit application code
+- Request transformation: strip internal headers, add `X-Consumer-ID` so Symfony knows who is calling without re-validating the token
+- Plugin chain: authentication → rate limiting → logging → proxy. Order matters and is explicit.
+
+---
+
+<a id="p2-22"></a>
+#### 2.22 Keycloak / OIDC · **6 days**
+*→ [catalog](#keycloak--oidc)*
+
+**Anchor:** Replace the manual `lexik/jwt-authentication-bundle` setup from Phase 1.5 with Keycloak as the identity provider. Kong validates tokens against Keycloak's JWKS endpoint. Symfony trusts the claims in the token — no auth logic in application code.
+
+**Why now:** K8s runs multiple services. Each currently validates JWTs independently with a shared secret. When you add a second service (Go microservice, MCP server), you duplicate the auth logic again. Keycloak centralizes identity: one issuer, all services trust its tokens, Kong enforces it at the gateway.
+
+**Key concepts:**
+- OIDC vs OAuth2: OAuth2 is about authorization (access tokens); OIDC adds identity (ID tokens with user claims). Keycloak implements both.
+- Keycloak realm: isolated auth domain — `language-school` realm with `admin`, `teacher`, `professor` roles. One Keycloak, multiple realms for future multi-tenancy.
+- JWKS endpoint: Keycloak publishes public keys at `/.well-known/jwks.json`. Kong fetches these and validates token signatures without contacting Keycloak on every request.
+- Client credentials flow: machine-to-machine auth (OutboxRelay calling Billing API, Go service calling PHP service) uses client credentials — no user involved
+- Social login readiness: adding Google or GitHub login to a future student portal = one config toggle in Keycloak, zero code changes in Symfony
+
+---
+
+<a id="p2-23"></a>
+#### 2.23 API Platform · **5 days**
 *→ [catalog](#api-platform)*
 
 **Anchor:** Replace manual controllers in `Student` BC with API Platform resources.
@@ -543,7 +664,24 @@ all topics and builds a denormalized analytics DB (Postgres or ClickHouse).
 ---
 
 <a id="p3-2"></a>
-#### 3.2 Elasticsearch (Progress Log full-text search) · **7 days**
+#### 3.2 Schema Registry + Avro · **4 days**
+*→ [catalog](#schema-registry--avro)*
+
+**Anchor:** Confluent Schema Registry (or Apicurio) running alongside Kafka in `compose.yaml`. All Kafka producers serialize events as Avro using the registry. `LessonHeld`, `PaymentRecorded`, `ContractCreated` all have registered schemas with version history.
+
+**Why now:** You cannot do Kafka seriously without Schema Registry. Without it, a producer changing a field name silently breaks every consumer — the same problem Pact solves for RabbitMQ events, but at Kafka scale where there may be many consumers replaying from offset 0. Schema Registry makes breaking changes impossible to deploy.
+
+**Key concepts:**
+- Avro binary encoding: schema is stored once in the registry, not in each message — messages are compact and schema-versioned
+- Schema evolution rules: `BACKWARD` compatibility means new consumers can read old messages; `FORWARD` means old consumers can read new messages — pick the compatibility mode per topic intentionally
+- Schema ID in message header: every Avro message carries a 4-byte schema ID — consumer fetches schema from registry on first message, caches it — zero config per consumer
+- `avro-serde` for PHP: serialize/deserialize Avro in Symfony Messenger transport — same message class, different wire format
+- Breaking vs non-breaking changes: adding an optional field = compatible; renaming a field = breaking. CI can enforce this with `schema-registry-cli compatibility check` before merge.
+
+---
+
+<a id="p3-3"></a>
+#### 3.3 Elasticsearch (Progress Log full-text search) · **7 days**
 *→ [catalog](#elasticsearch-full-text-search--analytics)*
 
 **Anchor:** `Pedagogy` BC — `ProgressEntry` indexed in Elasticsearch.
@@ -558,8 +696,8 @@ Custom analyzer for Serbian text. Queries: `match`, `highlight`, `aggregations`.
 
 ---
 
-<a id="p3-3"></a>
-#### 3.3 Mercure / Server-Sent Events · **4 days**
+<a id="p3-4"></a>
+#### 3.4 Mercure / Server-Sent Events · **4 days**
 *→ [catalog](#mercure--server-sent-events-real-time-dashboard)*
 
 **Anchor:** Dashboard in Next.js — `LessonHeld` event triggers an immediate counter update
@@ -573,8 +711,8 @@ without page refresh. Import job completion sends a progress notification.
 
 ---
 
-<a id="p3-4"></a>
-#### 3.4 gRPC · **7 days**
+<a id="p3-5"></a>
+#### 3.5 gRPC · **7 days**
 *→ [catalog](#grpc-internal-microservice-communication)*
 
 **Anchor:** When `Scheduling` is extracted as a microservice, `Billing` calls it via gRPC
@@ -589,8 +727,25 @@ to check slot availability synchronously: `CheckSlotAvailability(date, time) →
 
 ---
 
-<a id="p3-5"></a>
-#### 3.5 MCP — Model Context Protocol · **5 days**
+<a id="p3-6"></a>
+#### 3.6 Temporal.io · **7 days**
+*→ [catalog](#temporalio)*
+
+**Anchor:** Replace `EnrollmentSaga` (Phase 2.10) with a Temporal workflow. The saga's state machine, timeout handling, and compensating actions are rewritten as a durable Temporal workflow function. Run Temporal server in `compose.yaml`.
+
+**Why now:** You built `EnrollmentSaga` by hand — DB state table, timeout job, compensating action dispatch, failure recovery. You felt every pain point. Temporal is the enterprise-grade answer to exactly those pain points. Understanding what it replaces requires having built the alternative first.
+
+**Key concepts:**
+- Durable execution: Temporal persists the entire workflow execution history. The worker process can crash mid-workflow and resume from exactly where it stopped when it restarts — no recovery code to write.
+- Activity vs Workflow: Workflow = the coordination logic (durable, replayed on failure); Activity = the side effects (HTTP calls, DB writes, email sends) — activities are retried independently without replaying the whole workflow
+- Saga compensation with Temporal: `workflow.ExecuteActivity(CreateContract)` fails → `workflow.ExecuteActivity(RemoveStudentFromEngagement)` runs automatically via deferred compensation — same pattern as your hand-rolled saga, zero boilerplate
+- Timers are durable: `workflow.Sleep(30 * time.Day)` survives server restarts. The enrollment timeout that required a scheduled job now lives inside the workflow as one line.
+- Temporal UI: visualize every workflow execution, its history, current state, and failure reason — debugging distributed flows goes from log archaeology to a visual timeline
+
+---
+
+<a id="p3-7"></a>
+#### 3.7 MCP — Model Context Protocol · **5 days**
 *→ [catalog](#mcp--model-context-protocol-ai-integration)*
 
 **Anchor:** New `src/MCP/` directory — Symfony HTTP endpoint (SSE transport) exposing tools.
@@ -605,8 +760,8 @@ Professor uses Claude Desktop to query and mutate the system via natural languag
 
 ---
 
-<a id="p3-6"></a>
-#### 3.6 OTel Collector · **3 days**
+<a id="p3-8"></a>
+#### 3.8 OTel Collector · **3 days**
 *→ [catalog](#opentelemetry-collector-observability-pipeline)*
 
 **Anchor:** Add `otelcol` to `compose.yaml`. Reconfigure Symfony to send to Collector instead of Jaeger directly.
@@ -619,8 +774,8 @@ Add tail sampling and health check trace filtering.
 
 ---
 
-<a id="p3-7"></a>
-#### 3.7 ELK / OpenSearch (Log Aggregation) · **5 days**
+<a id="p3-9"></a>
+#### 3.9 ELK / OpenSearch (Log Aggregation) · **5 days**
 *→ [catalog](#elk--opensearch-log-aggregation)*
 
 **Anchor:** Filebeat tails `var/log/*.json`, ships to OpenSearch.
@@ -634,8 +789,8 @@ Dashboard: error rate per hour, consumer lag, slow queries over time.
 
 ---
 
-<a id="p3-8"></a>
-#### 3.8 GDPR + Crypto-shredding · **5 days**
+<a id="p3-10"></a>
+#### 3.10 GDPR + Crypto-shredding · **5 days**
 *→ [catalog](#gdpr--crypto-shredding)*
 
 **Anchor:** `Student` BC — `AnonymizeStudentCommand` deletes the encryption key for all PII fields.
@@ -649,8 +804,8 @@ Event store retains encrypted blobs; replay returns `[redacted]` for deleted key
 
 ---
 
-<a id="p3-9"></a>
-#### 3.9 Zero-Downtime Deployment · **4 days**
+<a id="p3-11"></a>
+#### 3.11 Zero-Downtime Deployment · **4 days**
 *→ [catalog](#zero-downtime-deployment)*
 
 **Anchor:** Deployment pipeline — blue/green swap.
@@ -664,8 +819,25 @@ DB migration discipline: additive-only, deploy migration before code.
 
 ---
 
-<a id="p3-10"></a>
-#### 3.10 Vault / Secrets Manager · **3 days**
+<a id="p3-12"></a>
+#### 3.12 Service Mesh (Istio) · **7 days**
+*→ [catalog](#service-mesh-istio)*
+
+**Anchor:** Install Istio into the K8s cluster from Phase 2.18. Enable mTLS between the Scheduling service, Billing service, and the Go microservice. Add traffic splitting to gradually shift 10% of `CheckSlotAvailability` calls to the new Go implementation before cutting over fully.
+
+**Why now:** K8s is mature (Phase 2.18), multiple services are running, and you have seen the operational gaps: no encryption between services inside the cluster, no traffic splitting for canary deploys, no service-level metrics without code changes. Istio fills those gaps at the infrastructure level — no application code changes required.
+
+**Key concepts:**
+- mTLS everywhere: Istio injects a sidecar proxy (Envoy) into every pod. All pod-to-pod traffic is automatically encrypted and mutually authenticated — no per-service TLS config, no shared secrets between services
+- Traffic splitting: `VirtualService` routes 90% of traffic to `v1`, 10% to `v2`. Roll out the Go Scheduling service incrementally without a hard cutover.
+- Observability for free: Istio emits RED metrics (Rate, Errors, Duration) per service pair automatically — Grafana shows service topology and latency heatmap with zero instrumentation code
+- Circuit breaker: `DestinationRule` with `outlierDetection` — if the Billing service starts returning 503s, Istio ejects it from the load balancer pool automatically and stops routing until it recovers
+- Authorization policy: `AuthorizationPolicy` denies direct pod-to-pod calls that bypass Kong — the Billing service can only be called by the API Gateway or other authorized services, never directly from outside
+
+---
+
+<a id="p3-13"></a>
+#### 3.13 Vault / Secrets Manager · **3 days**
 *→ [catalog](#vault--aws-secrets-manager-secret-management)*
 
 **Anchor:** Replace `.env` credentials with Vault integration.
@@ -678,12 +850,12 @@ Symfony reads `DATABASE_URL` from `vault://secret/language-school/database_url` 
 
 ---
 
-<a id="p3-11"></a>
-#### 3.11 GraphQL · **5 days**
+<a id="p3-14"></a>
+#### 3.14 GraphQL · **5 days**
 *→ [catalog](#graphql-when-the-second-client-arrives)*
 
 **Anchor:** When a second client arrives (student self-service portal, mobile app).
-Use API Platform's built-in GraphQL mode — you already have API Platform from Phase 2.16,
+Use API Platform's built-in GraphQL mode — you already have API Platform from Phase 2.23,
 enabling GraphQL is a config flag + `composer require api-platform/graphql`.
 
 **Why not earlier:** GraphQL adds complexity that only pays off with multiple autonomous clients.
@@ -702,8 +874,8 @@ When the student portal needs different data shapes than the admin, GraphQL earn
 
 ---
 
-<a id="p3-12"></a>
-#### 3.12 MongoDB (Pedagogy BC) · **5 days**
+<a id="p3-15"></a>
+#### 3.15 MongoDB (Pedagogy BC) · **5 days**
 *→ [catalog](#mongodb-pedagogy-bc--progress-entries)*
 
 **Anchor:** `Pedagogy` BC — `ProgressEntry` stored in MongoDB instead of Postgres.
@@ -724,8 +896,8 @@ Forcing relational data (contracts, payments) into MongoDB is an antipattern.
 
 ---
 
-<a id="p3-13"></a>
-#### 3.13 ClickHouse (Analytics DB) · **5 days**
+<a id="p3-16"></a>
+#### 3.16 ClickHouse (Analytics DB) · **5 days**
 *→ [catalog](#clickhouse-analytics-read-store)*
 
 **Anchor:** Replace the Postgres analytics DB in the Reporting Service (Phase 3.1) with ClickHouse.
@@ -758,31 +930,38 @@ Do not start a topic until its dependencies are in place.
 Docker + Docker Compose
 └── CI/CD
     ├── Deptrac (needs CI to enforce)
-    └── Pact (needs CI to run verification)
+    ├── Pact (needs CI to run verification)
+    └── DevSecOps / Snyk (security scan step added to same pipeline)
 
 Structured Logging
 └── Distributed Tracing (traceId links logs to traces)
     └── OTel Collector (aggregates all signals)
         └── ELK / OpenSearch (receives logs from Collector)
 
+Prometheus + Grafana
+└── k6 Load Testing (metrics infra needed to interpret load test results)
+
 Domain Events (in-process)
 ├── RabbitMQ + Messenger (events become async)
 │   ├── Dead Letter Queue (reliability for async)
 │   └── Outbox Pattern (guaranteed delivery)
 │       └── Kafka (high-throughput event log)
+│           └── Schema Registry + Avro (schema contracts for Kafka producers/consumers)
 ├── Event Sourcing (events become the state)
 │   ├── CQRS + Redis Read Models (read side of ES)
 │   ├── Financial Forecasting (projection from event stream)
 │   ├── GDPR + Crypto-shredding (PII in event store)
 │   └── Cohort Analytics (replay events for reporting)
 └── Saga / Process Manager (coordinates events across BCs)
-    └── Contract Renewal Flow (extends EnrollmentSaga)
+    ├── Contract Renewal Flow (extends EnrollmentSaga)
+    └── Temporal.io (enterprise durable execution — replaces hand-rolled Saga)
 
 Idempotency
 └── Stripe integration (idempotency is mandatory for payment webhooks)
 
 JWT + RBAC
-└── MCP (MCP server validates tokens the same way)
+├── MCP (MCP server validates tokens the same way)
+└── Keycloak / OIDC (centralizes identity — replaces manual JWT at scale)
 
 AWS S3 + MinIO
 └── Invoice PDF (async, stored in S3)
@@ -804,6 +983,13 @@ Strangler Fig (mock → real API endpoints)
 └── API Platform (generates the real endpoints fast)
     └── GraphQL (API Platform GraphQL mode, when second client arrives)
         └── Mercure Subscriptions (GraphQL subscriptions via Mercure)
+
+Kubernetes (K8s)
+├── Terraform (IaC for the infra K8s runs on)
+│   └── ArgoCD / GitOps (GitOps deployment pipeline on top of K8s)
+│       └── API Gateway (Kong) (sits in front of all services in K8s)
+│           └── Keycloak / OIDC (enterprise IdP behind the gateway)
+└── Service Mesh / Istio (mTLS + traffic splitting — requires mature K8s)
 
 Pedagogy BC (Progress Log)
 └── MongoDB (primary document store for ProgressEntry — variable schema, nested data)
@@ -1193,7 +1379,7 @@ Current state = replay. You get audit trail, time travel (what did this contract
 ---
 
 ### Saga / Process Manager (Enrollment Flow)
-*← [Phase 2.9](#p2-9)*
+*← [Phase 2.10](#p2-10)*
 
 **What:** Enrolling a student spans 4 BCs:
 
@@ -1294,7 +1480,7 @@ Now you can query logs in Grafana/Loki: `{contractId="ctr_123"} |= "error"`.
 ## Group 4 — Testing
 
 ### Consumer-Driven Contract Testing (Pact)
-*← [Phase 2.13](#p2-13)*
+*← [Phase 2.14](#p2-14)*
 
 **What:** `Scheduling` publishes `LessonHeld { lessonId, engagementId, heldAt }`. `Billing` consumes it. Someone on the Scheduling team renames `heldAt` to `occurredAt`. Billing breaks in production.
 
@@ -1308,7 +1494,7 @@ Pact = the **consumer** (Billing) defines what it expects from the event schema.
 ---
 
 ### Architecture Testing (Deptrac)
-*← [Phase 2.14](#p2-14)*
+*← [Phase 2.15](#p2-15)*
 
 **What:** A junior dev imports a Billing entity directly into a Scheduling command handler. BC boundary violated. You don't notice until the codebase is a mess.
 
@@ -1342,7 +1528,7 @@ Instead: domain events rebuild a denormalized `BillingReadModel` stored in Redis
 ## Group 6 — Security & Compliance
 
 ### GDPR — Crypto-shredding
-*← [Phase 3.8](#p3-8)*
+*← [Phase 3.10](#p3-10)*
 
 **What:** Student requests deletion of personal data (GDPR Article 17). You have Event Sourcing in Billing — you cannot delete events without destroying the audit trail.
 
@@ -1377,7 +1563,7 @@ Instead: domain events rebuild a denormalized `BillingReadModel` stored in Redis
 ## Group 7 — Migration & Deployment
 
 ### Strangler Fig Pattern
-*← [Phase 2.10](#p2-10)*
+*← [Phase 2.11](#p2-11)*
 
 **What:** The Next.js frontend currently hits mock data. You want to replace it with this Symfony backend gradually — one endpoint at a time — without a big-bang rewrite that risks breaking everything.
 
@@ -1398,7 +1584,7 @@ Strangler Fig: the API proxy (Next.js `rewrites` in `next.config.mjs`) already e
 ---
 
 ### Feature Flags (proper backend)
-*← [Phase 2.11](#p2-11)*
+*← [Phase 2.12](#p2-12)*
 
 **What:** The `FEATURES` object in the frontend is hardcoded — requires a deploy to change. Real feature flags let you:
 - Enable a feature for one user to test it
@@ -1414,7 +1600,7 @@ Strangler Fig: the API proxy (Next.js `rewrites` in `next.config.mjs`) already e
 ---
 
 ### API Platform
-*← [Phase 2.16](#p2-16)*
+*← [Phase 2.23](#p2-23)*
 
 **What:** Symfony's standard framework for building REST (and GraphQL) APIs.
 In a DDD project, API Platform sits at the boundary between the Application layer and the HTTP layer.
@@ -1466,7 +1652,7 @@ class Student extends AggregateRoot { ... }
 ## Group 8 — Background Processing
 
 ### Scheduled Jobs
-*← [Phase 2.8](#p2-8)*
+*← [Phase 2.9](#p2-9)*
 
 **Real needs in this domain:**
 
@@ -1839,7 +2025,7 @@ lost on redeploy, no backups, slow downloads.
 ---
 
 ### AWS SES (Transactional Email)
-*← [Phase 2.12](#p2-12)*
+*← [Phase 2.13](#p2-13)*
 
 **Problem it solves:** Payment confirmations, renewal reminders, annual tax report — sent
 via Gmail SMTP, which has rate limits, deliverability issues, and no bounce handling.
@@ -1875,7 +2061,7 @@ With Sentry: you know before they do.
 ---
 
 ### Cloudflare (DNS, DDoS, WAF)
-*← [Phase 2.15](#p2-15)*
+*← [Phase 2.17](#p2-17)*
 
 **Problem it solves:** Admin panel is publicly accessible. A bot discovers it and starts
 hammering `/api/lessons/import/preview` with large files — server dies.
@@ -1973,7 +2159,7 @@ expiry, multipart upload, lifecycle rules) are caught in production.
 ---
 
 ### Vault / AWS Secrets Manager (Secret Management)
-*← [Phase 3.10](#p3-10)*
+*← [Phase 3.13](#p3-13)*
 
 **Problem it solves:** `.env` file with `DATABASE_URL`, `STRIPE_SECRET_KEY`, `JWT_PRIVATE_KEY`
 committed to git accidentally. Or stored in plaintext on the server.
@@ -2006,7 +2192,7 @@ Processing too slowly? Message size too large? You find out by SSHing to the ser
 ---
 
 ### Zero-Downtime Deployment
-*← [Phase 3.9](#p3-9)*
+*← [Phase 3.11](#p3-11)*
 
 **Problem it solves:** Deploying to production kills active requests, drops WebSocket
 connections, loses in-flight Messenger messages.
@@ -2026,7 +2212,7 @@ connections, loses in-flight Messenger messages.
 ---
 
 ### Elasticsearch (Full-Text Search + Analytics)
-*← [Phase 3.2](#p3-2)*
+*← [Phase 3.3](#p3-3)*
 
 **Where it lives in this domain:** Progress Log BC. Professor searches across hundreds of
 lesson notes: "sve beleške gde sam radio subjunctive sa studentima B1 nivoa u poslednjih 6 meseci".
@@ -2053,7 +2239,7 @@ Postgres `tsvector` handles simple keyword search — Elasticsearch handles ever
 ---
 
 ### Mercure / Server-Sent Events (Real-Time Dashboard)
-*← [Phase 3.3](#p3-3)*
+*← [Phase 3.4](#p3-4)*
 
 **Where it lives:** Professor marks a lesson as held → the unpaid counter on the dashboard
 decrements immediately. Import job finishes in background → "Import complete: 47 lessons"
@@ -2077,13 +2263,13 @@ banner appears without page refresh.
 ---
 
 ### GraphQL (when the second client arrives)
-*← [Phase 3.11](#p3-11)*
+*← [Phase 3.14](#p3-14)*
 
 **When:** Student self-service portal (mobile app or separate web app) needs different
 data shapes than the admin panel. Admin needs full contract details; student needs only
 "remaining lessons" and "next payment date".
 
-**With API Platform** (already set up in Phase 2.16), enabling GraphQL is one line:
+**With API Platform** (already set up in Phase 2.23), enabling GraphQL is one line:
 `composer require api-platform/graphql` + one config flag.
 Your existing `#[ApiResource]` DTOs become GraphQL types automatically.
 
@@ -2109,7 +2295,7 @@ Your existing `#[ApiResource]` DTOs become GraphQL types automatically.
 ---
 
 ### gRPC (Internal Microservice Communication)
-*← [Phase 3.4](#p3-4)*
+*← [Phase 3.5](#p3-5)*
 
 **When:** Scheduling is extracted as a standalone microservice (Phase 10). It needs to
 answer: "does student X have a lesson on date Y?" — called synchronously from the Billing
@@ -2142,7 +2328,7 @@ service when computing next payment due date.
 ---
 
 ### MCP — Model Context Protocol (AI Integration)
-*← [Phase 3.5](#p3-5)*
+*← [Phase 3.7](#p3-7)*
 
 **Where it lives:** Professor opens Claude and types: "Koji studenti su imali više od 2 otkazana
 časa ovog meseca?" or "Zakaži Ani Marković čas za utorak u 17h ako je slobodna."
@@ -2175,7 +2361,7 @@ Claude calls your MCP server, which calls your API, and returns a structured ans
 ---
 
 ### OpenTelemetry Collector (Observability Pipeline)
-*← [Phase 3.6](#p3-6)*
+*← [Phase 3.8](#p3-8)*
 
 **Where it lives:** You already have OTel instrumentation sending to Jaeger directly.
 The Collector sits in the middle and becomes the single receiver for all signals.
@@ -2208,7 +2394,7 @@ Symfony → OTel Collector → Jaeger      (traces)
 ---
 
 ### ELK / OpenSearch (Log Aggregation)
-*← [Phase 3.7](#p3-7)*
+*← [Phase 3.9](#p3-9)*
 
 **Where it lives:** Every Symfony worker, every HTTP request, every Messenger handler emits
 structured JSON logs. Right now they go to `var/log/prod.log` — unqueryable, lost on redeploy.
@@ -2237,7 +2423,7 @@ structured JSON logs. Right now they go to `var/log/prod.log` — unqueryable, l
 ---
 
 ### MongoDB (Pedagogy BC — Progress Entries)
-*← [Phase 3.12](#p3-12)*
+*← [Phase 3.15](#p3-15)*
 
 **Where it lives:** `Pedagogy` BC. `ProgressEntry` = what the professor wrote after a lesson.
 These are documents, not rows. A lesson about pronunciation has a `soundClips[]` field;
@@ -2267,7 +2453,7 @@ for every possible field or a `JSONB` blob that loses type safety.
 ---
 
 ### ClickHouse (Analytics Read Store)
-*← [Phase 3.13](#p3-13)*
+*← [Phase 3.16](#p3-16)*
 
 **Where it lives:** Reporting Service (standalone app consuming Kafka topics from all BCs).
 The reporting DB starts as Postgres. Once you have real data volume and aggregation queries
@@ -2300,6 +2486,228 @@ take > 100ms, ClickHouse replaces the analytics tables (not the operational ones
   Analytics data should be append-only. If you need to correct a record, append a correction event.
 - When to stay on Postgres: counts and sums over < 1M rows, anything that needs transactions or frequent updates.
   ClickHouse earns its place at real data volume — don't introduce it prematurely.
+
+---
+
+## Group 14 — Load Testing & Security
+
+---
+
+### k6 Load Testing
+*← [Phase 2.8](#p2-8)*
+
+**Problem it solves:** You don't know how many concurrent users the system handles before p95 latency degrades or errors appear. You find out in production when the professor's students all log in on Monday morning.
+
+**What you build:**
+- `k6` script targeting `GET /api/packages`, `POST /api/contracts/:id/payments`, `GET /api/schedule`
+- Ramp-up stages: 0 → 10 → 50 → 100 VUs over 3 minutes — find the knee of the curve
+- Thresholds as CI gates: `http_req_duration: ["p(95)<500", "p(99)<1000"]`, `http_req_failed: ["rate<0.01"]`
+- Grafana dashboard reading k6 output in real time via `K6_OUT=influxdb` — correlate VUs against RabbitMQ queue depth and DB connection pool saturation
+- Smoke test (1 VU, 30s) runs in CI on every merge to `main` — catches regressions that only appear under minimal load
+
+**What you learn:**
+- The difference between latency (how long one request takes) and throughput (how many per second) — they degrade differently under load
+- Connection pool exhaustion: the most common PHP-FPM bottleneck. Grafana shows DB connections maxed while k6 shows p99 spike — root cause in 30 seconds, not 3 hours
+- Coordinated omission: naive load tests measure queue depth, not real latency — k6's `--discard-response-bodies` and arrival-rate executors avoid this
+- What to fix vs what to accept: p95 at 200ms is acceptable for an admin panel; p95 at 4s for `POST /payments` is not
+
+---
+
+### DevSecOps / Snyk
+*← [Phase 2.16](#p2-16)*
+
+**Problem it solves:** A dependency you installed 6 months ago has a critical CVE. You find out when someone exploits it, not when it was published.
+
+**What you build:**
+- `.github/workflows/test.yml` — add `snyk/actions/php@master` step after Deptrac, before deploy
+- `snyk test` checks `composer.lock` against the Snyk vulnerability DB — fails CI on `high` or `critical` severity
+- `snyk container test ghcr.io/your-org/language-school-api:$SHA` — scans the built image after Docker build step
+- `snyk iac test` on `Dockerfile`, `compose.yaml`, K8s manifests — catches `runAsRoot`, `privileged: true`, `latest` tags
+- Snyk PR bot: opens automated dependency upgrade PRs when a CVE fix is published — you review and merge, not hunt for it manually
+- SBOM export: `snyk sbom --format=cyclonedx-json` generates a dependency inventory (required for enterprise procurement)
+
+**What you learn:**
+- CVE triage: not every `high` severity CVE is exploitable in your context — Snyk shows the attack path, you decide the risk
+- Supply chain attacks: a compromised transitive dependency (a package your package uses) is the actual threat vector — `composer.lock` pins exact versions, Snyk checks all of them
+- Shift-left security: catching a CVE in CI costs minutes; catching it in production costs days and reputation
+- The difference between SAST (static analysis of your code — PHPStan already does this), SCA (dependency scanning — Snyk), and DAST (dynamic analysis against running app — out of scope for now)
+
+---
+
+## Group 15 — Cloud-Native Infrastructure
+
+---
+
+### Kubernetes (K8s)
+*← [Phase 2.18](#p2-18)*
+
+**Problem it solves:** The system has grown to multiple concurrent processes: PHP-FPM, nginx, RabbitMQ consumer for Billing, RabbitMQ consumer for Scheduling, OutboxRelay, Symfony Scheduler. Docker Compose on one server cannot restart a crashed worker, cannot scale consumers when the queue grows, and cannot deploy a new version without downtime.
+
+**What you build:**
+- `Deployment` for PHP-FPM + nginx (stateless, rolling update)
+- `Deployment` for each RabbitMQ consumer worker (Billing, Scheduling) — `HorizontalPodAutoscaler` scales based on queue depth via KEDA
+- `CronJob` for Symfony Scheduler (replaces Supervisor-managed scheduler process)
+- `StatefulSet` for Postgres (persistent volume, stable network identity)
+- `ConfigMap` for non-secret config; `Secret` for database credentials (sealed with Sealed Secrets or ESO + Vault)
+- `Ingress` with nginx ingress controller — replaces the manual nginx config
+- `PodDisruptionBudget`: `minAvailable: 1` on the PHP-FPM deployment — K8s cannot evict all pods simultaneously during node maintenance
+- Local cluster with `kind` for development; DigitalOcean DOKS or AWS EKS for production
+
+**What you learn:**
+- The K8s control loop: you declare desired state, the control plane makes it so — `kubectl apply` is not an imperative command, it is a desired-state update
+- Pod scheduling: resource `requests` vs `limits` — requests determine placement (node must have this much free), limits enforce runtime caps. Setting only limits = unpredictable scheduling.
+- Why stateless matters: if a PHP-FPM pod is killed mid-request, K8s starts a new one. Sessions in DB, idempotency keys in Redis, files in S3 — nothing local to the pod.
+- `kubectl debug`, `kubectl exec`, `kubectl port-forward` — the debugging toolkit. You will use these more than any other K8s commands.
+
+---
+
+### Terraform
+*← [Phase 2.19](#p2-19)*
+
+**Problem it solves:** The K8s cluster, managed Postgres, Redis, S3 bucket, DNS records, and Cloudflare WAF rules were all created manually via web consoles. You cannot reproduce them. Disaster recovery is "hope you remember what you clicked."
+
+**What you build:**
+- `main.tf` provisioning: DigitalOcean K8s cluster (or EKS), managed Postgres, managed Redis, S3 bucket with lifecycle policy, Cloudflare DNS + WAF rules
+- `variables.tf` + `terraform.tfvars` per environment (staging vs production) — same modules, different sizes and costs
+- Remote state: `backend "s3"` with DynamoDB lock — state file never lives on a laptop
+- `terraform plan` in CI on PR — the diff is reviewed before `terraform apply` runs
+- Modules: `module "k8s-cluster"`, `module "database"` — reusable, parameterized, composable
+- Ephemeral environments: `make env-up ENV=loadtest` spins up a full staging clone for a load test; `make env-down` destroys it — pay only for the test duration
+
+**What you learn:**
+- Idempotency: `terraform apply` is safe to run repeatedly — it only changes what differs from desired state
+- Import: `terraform import aws_s3_bucket.materials my-bucket-name` — adopt manually created resources into Terraform management without recreating them
+- `terraform state mv` for refactoring: move a resource from one module to another without destroying and recreating it — the most dangerous command if you get it wrong, the most essential for maintenance
+- Provider version locking: `required_providers` with exact version constraints — Terraform providers change APIs; pin them or a `terraform init` on a new machine breaks everything
+
+---
+
+### ArgoCD / GitOps
+*← [Phase 2.20](#p2-20)*
+
+**Problem it solves:** Deploying requires SSH access to the server and running `kubectl apply` manually. The current state of the cluster is whatever the last person ran. Rollback means remembering which image tag was running before.
+
+**What you build:**
+- ArgoCD installed in the K8s cluster (via Terraform + Helm)
+- Git repo structure: `k8s/base/` (Kustomize base manifests) + `k8s/overlays/staging/` and `k8s/overlays/production/` (environment-specific patches)
+- `Application` CRD pointing ArgoCD at `k8s/overlays/production/` on the `main` branch — sync on every commit
+- App of Apps: one root `Application` manages all per-BC `Application` resources — add a new service by adding a directory, not by running a command
+- Image updater: ArgoCD Image Updater watches the container registry and opens a PR to bump the image tag when a new image is pushed — merge the PR = deploy
+- Slack notifications: ArgoCD posts to `#deploys` on sync success or failure — no one needs to watch the terminal
+
+**What you learn:**
+- Pull vs push deployment: CI/CD traditionally pushes (pipeline SSHes to server and runs deploy). GitOps pulls (cluster watches git and pulls changes). Pull is safer: the cluster never needs inbound access, credentials stay inside the cluster.
+- Drift detection: if someone runs `kubectl edit deployment php-fpm` manually to hotfix a crash, ArgoCD detects drift and flags it (or auto-reverts if `selfHeal: true`). The cluster state is always auditable.
+- Rollback = `git revert`: revert the commit that bumped the image tag, ArgoCD syncs, previous image is running. No special rollback command, no deploy script knowledge required.
+
+---
+
+### API Gateway (Kong)
+*← [Phase 2.21](#p2-21)*
+
+**Problem it solves:** Each service in K8s implements its own JWT validation, rate limiting, and CORS handling. A new service means duplicating this logic again. The API surface has no single entry point — debugging "which service handled this request?" requires looking at three logs.
+
+**What you build:**
+- Kong installed via `KongIngress` CRD (managed by ArgoCD) — replaces the nginx Ingress controller
+- Route definitions: `GET /api/packages/*` → Package service, `POST /api/billing/*` → Billing service, all declared as `KongIngress` manifests in git
+- Plugins applied globally: `correlation-id` (injects `X-Request-ID` header into every request and response), `request-size-limiting` (rejects payloads > 10MB before they reach Symfony)
+- Plugins applied per route: `rate-limiting` on `/api/lessons/import/*`, `jwt` plugin validates token against Keycloak JWKS on all `/api/admin/*` routes
+- Consumer: `professor-admin` consumer with credentials — Kong associates the validated JWT subject with the consumer for per-consumer rate limiting
+- Kong Manager (admin UI) available at `http://kong-admin.internal` — inspect routes, plugins, and traffic without `kubectl exec`
+
+**What you learn:**
+- The plugin chain execution order: authentication runs before rate limiting, rate limiting before logging, logging before proxy — if authentication fails, nothing else runs. Debugging a 401 means checking the auth plugin first, not the application logs.
+- Declarative config via `deck`: export Kong config as YAML, version it in git, apply with `deck sync` — Kong config is code, not state you click into existence
+- Upstream load balancing: Kong's `Upstream` object load-balances across multiple PHP-FPM pod IPs automatically — Kubernetes Service does this too, but Kong's upstream adds health checks and circuit breaking at the gateway layer
+- When Kong is wrong: internal service-to-service calls inside K8s should not go through Kong — they go direct (or via Istio mTLS). Kong is for north-south traffic (external → cluster), not east-west (service → service).
+
+---
+
+### Keycloak / OIDC
+*← [Phase 2.22](#p2-22)*
+
+**Problem it solves:** JWT secrets are shared across multiple services. Adding a new service (Go microservice, MCP server) requires distributing the secret. Rotating the secret requires redeploying everything simultaneously. There is no audit log of who logged in when. Adding a second factor requires custom code.
+
+**What you build:**
+- Keycloak deployed in K8s (StatefulSet, Postgres backend — the same managed Postgres already provisioned)
+- `language-school` realm with clients: `admin-panel` (Next.js, authorization code flow + PKCE), `symfony-api` (resource server — validates tokens), `outbox-relay` (client credentials — machine-to-machine)
+- Roles defined in Keycloak: `professor`, `teacher`, `receptionist` — mapped to JWT claims, read by Symfony Voters
+- Kong JWT plugin configured with Keycloak's JWKS URL (`/realms/language-school/protocol/openid-connect/certs`) — token validation at the gateway, zero auth code in Symfony
+- Symfony updated: `lexik/jwt-authentication-bundle` removed, replaced with Symfony's built-in OIDC token validation reading claims from the Keycloak-issued JWT
+- Token introspection endpoint available for services that need to validate token revocation (e.g. logout before expiry)
+
+**What you learn:**
+- Authorization Code flow + PKCE: the correct flow for browser clients. No client secret in the browser. `code_verifier` + `code_challenge` prevent authorization code interception.
+- Token types: `access_token` (short-lived, sent on every API call), `refresh_token` (long-lived, used to get new access tokens), `id_token` (user identity claims, not for API auth). Each has a different audience and different handling.
+- Realm vs client: the realm is the auth domain (one per product); clients are the apps within it (admin panel, API, mobile). Multi-tenancy later = multiple realms, shared Keycloak instance.
+- Why not roll your own: the attack surface of an auth system is enormous. Session fixation, PKCE bypass, token replay, timing attacks on signature validation — Keycloak has been audited for all of these. `lexik/jwt-authentication-bundle` has not.
+
+---
+
+## Group 16 — Workflow Orchestration & Service Mesh
+
+---
+
+### Schema Registry + Avro
+*← [Phase 3.2](#p3-2)*
+
+**Problem it solves:** `Billing` consumer reads `LessonHeld` from a Kafka topic. `Scheduling` team renames `heldAt` to `occurredAt` and deploys. Billing crashes on every message until someone diagnoses the schema mismatch hours later. With Schema Registry, the breaking change is rejected at publish time — before deployment.
+
+**What you build:**
+- Confluent Schema Registry (or Apicurio) in `compose.yaml` — port 8081
+- Avro schema for `LessonHeld`: `{ lessonId: string, engagementId: string, occurredAt: long (timestamp-millis) }`
+- Registered under subject `scheduling.lessons-value` with `BACKWARD` compatibility mode
+- Symfony Messenger transport configured with Avro serializer — `AvroSerializer::serialize($event)` encodes with schema ID prefix
+- Consumer side: `AvroDeserializer` fetches schema from registry by ID (cached in Redis) — no schema config per consumer
+- CI check: `schema-registry-cli compatibility check --registry http://localhost:8081 --subject scheduling.lessons-value --schema avro/LessonHeld.avsc` — fails the Scheduling PR if the new schema breaks consumers
+
+**What you learn:**
+- Schema evolution compatibility modes: `BACKWARD` (new schema can read old messages), `FORWARD` (old schema can read new messages), `FULL` (both) — choose per topic based on consumer upgrade order
+- The Avro wire format: `[0x00][4-byte schema ID][avro binary payload]` — compact, self-describing at the ID level, not at the byte level. The ID is the lookup key, not the schema itself.
+- Why JSON schema in Kafka is wrong for production: JSON is self-describing but large; it has no formal schema evolution semantics; a `null` where `string` was expected causes a silent type coercion in some consumers. Avro fails loudly on incompatible data.
+- Schema as a contract artifact: the `.avsc` file lives in the producer's repository, is reviewed on PR, and its compatibility is checked in CI. The schema is as much a contract as the Pact consumer test — they solve different layers of the same problem.
+
+---
+
+### Temporal.io
+*← [Phase 3.6](#p3-6)*
+
+**Problem it solves:** `EnrollmentSaga` — the hand-rolled state machine from Phase 2.10 — has accumulated recovery code for every failure mode: what if the DB is down when compensating? What if the timeout job misses a saga that was stuck in a transient state? What if a worker crashes between the compensation command and the DB write that marks it complete? Every answer is more code, more edge cases, more untestable paths.
+
+**What you build:**
+- Temporal server in `compose.yaml` (or Temporal Cloud for production)
+- `EnrollmentWorkflow` rewritten as a Temporal workflow function: activities are `CreateStudentActivity`, `AddToEngagementActivity`, `CreateContractActivity` — each retried independently with `RetryPolicy`
+- Saga compensation via `defer workflow.ExecuteActivity(RemoveStudentFromEngagement)` — registered at workflow start, executes automatically on failure, survives worker restarts
+- `workflow.Sleep(30 * time.Second)` replaces the timeout job — durable timer, no cron, no missed timeouts
+- `ContractRenewalWorkflow` as a second workflow — long-running (weeks), with a `workflow.Sleep(contract.DaysUntilExpiry)` timer and a `SendRenewalReminderActivity` at the end
+- Temporal UI accessible at `http://localhost:8088` — shows every workflow run, its history, current state, and any failure with full stack trace
+
+**What you learn:**
+- Durable execution model: the workflow function is replayed from its event history on every worker restart. Non-deterministic code in workflows (current time, random numbers, direct DB calls) breaks replay — all side effects go in Activities, not in the Workflow function.
+- Activity vs Workflow isolation: Activities are where failures happen (network down, DB unavailable). Workflows are where coordination happens (pure deterministic logic). Keep them separate or you cannot replay.
+- Temporal vs Saga trade-off: Temporal requires running a Temporal server (ops overhead). Hand-rolled Saga requires no new infra but requires you to implement durable execution yourself. Temporal is the right trade-off once you have K8s to run it on.
+- The query API: `temporal workflow query --query-type getEnrollmentStatus --workflow-id enrollment-stu_123` — query the current state of any running workflow without touching the DB. Essential for debugging stuck enrollments.
+
+---
+
+### Service Mesh (Istio)
+*← [Phase 3.12](#p3-12)*
+
+**Problem it solves:** Traffic between pods inside K8s is plaintext. If a pod is compromised, it can read all inter-service traffic. There is no way to enforce "only the API Gateway can call the Billing service" at the network level — a misconfigured service can call any other. Canary deploys require manual traffic manipulation.
+
+**What you build:**
+- Istio installed via `istioctl install --set profile=default` (managed by Terraform/ArgoCD)
+- `PeerAuthentication` set to `STRICT` in the `language-school` namespace — all pod-to-pod traffic is mTLS automatically. No certificates to manage, no per-service config.
+- `AuthorizationPolicy` for Billing: only `principal: cluster.local/ns/default/sa/kong-gateway` can call `billing.default.svc` — pods without that service account get a 403 at the network layer, before PHP code runs
+- `VirtualService` for the Go Scheduling service canary: 90% → `scheduling-v1`, 10% → `scheduling-v2` (Go rewrite). Traffic split controlled by a manifest update in git, not a `kubectl` command.
+- Kiali dashboard: live service topology map — see which services call which, latency per pair, error rate per pair. The graph updates in real time as traffic flows.
+- Prometheus metrics from Istio: `istio_requests_total`, `istio_request_duration_milliseconds` — service-level RED metrics with zero application instrumentation. These complement (not replace) the application-level OTel metrics from Phase 2.6.
+
+**What you learn:**
+- Sidecar proxy model: Istio injects an Envoy sidecar into every pod. All traffic in and out of the pod goes through Envoy. The application does not know mTLS exists — it still calls `http://`, Envoy upgrades to mTLS transparently.
+- East-west vs north-south: Kong handles north-south (external → cluster). Istio handles east-west (service → service inside the cluster). They are complementary, not competing.
+- `DestinationRule` outlier detection: if a pod returns 5 consecutive 503s, Envoy ejects it from the load balancer pool for 30 seconds. The application gets zero traffic to the bad pod — no circuit breaker code to write.
+- When Istio is too much: a single-service monolith does not need a service mesh. Istio earns its operational overhead (increased memory per pod, increased latency per call ~1ms, steep learning curve) only when you have multiple services that need mutual authentication and fine-grained traffic control.
 
 ---
 
@@ -2338,3 +2746,13 @@ take > 100ms, ClickHouse replaces the analytics tables (not the operational ones
 | Second backend language | Go (chi + sqlc) |
 | Document-oriented data (lesson notes, variable schema) | MongoDB + Doctrine ODM |
 | High-volume analytics / OLAP (revenue, cohort) | ClickHouse + native Kafka consumer |
+| Load testing + performance baseline | k6 + Grafana |
+| Dependency CVE scanning in CI | Snyk (composer.lock + Docker image) |
+| Multi-service container orchestration | Kubernetes (K8s) |
+| Infrastructure as code | Terraform |
+| GitOps deployment pipeline | ArgoCD |
+| API edge: rate limiting, auth, routing | Kong API Gateway |
+| Centralized identity / SSO | Keycloak / OIDC |
+| Kafka event schema contracts | Schema Registry + Avro |
+| Durable workflow orchestration | Temporal.io |
+| mTLS between services + traffic splitting | Istio service mesh |
