@@ -38,7 +38,7 @@ readonly class NameCellParser
      */
     private function isAndPattern(array $parts): bool
     {
-        return isset($parts[1]) && 'i' === mb_strtolower($parts[1]);
+        return isset($parts[1]) && mb_strtolower($parts[1]) === 'i';
     }
 
     /**

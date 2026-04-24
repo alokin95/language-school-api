@@ -22,7 +22,7 @@ readonly class RepositoryExistingStudentsQuery implements ExistingStudentsQuery
 
     public function findExistingIn(StudentCollection $students): ExistingStudentSet
     {
-        if (0 === count($students->students)) {
+        if (count($students->students) === 0) {
             return new ExistingStudentSet([]);
         }
 
@@ -32,7 +32,7 @@ readonly class RepositoryExistingStudentsQuery implements ExistingStudentsQuery
             $currentCriterion = new StudentFirstNameEquals($student->firstName)
                 ->and(new StudentLastNameEquals($student->lastName));
 
-            if (null === $criteria) {
+            if ($criteria === null) {
                 $criteria = $currentCriterion;
                 continue;
             }

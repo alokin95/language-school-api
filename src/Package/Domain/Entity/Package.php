@@ -88,6 +88,10 @@ class Package extends AggregateRoot
         ?string $description,
         ?InstallmentPlan $installmentPlan,
     ) {
+        if (trim($name) === '') {
+            throw new InvalidArgumentException('Package name cannot be empty');
+        }
+
         if ($weeklyFrequency > 7) {
             throw new InvalidArgumentException('Weekly frequency cannot be greater than 7');
         }

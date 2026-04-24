@@ -25,7 +25,7 @@ class MoneyType extends Type
 
     public function convertToPHPValue($value, AbstractPlatform $platform): ?Money
     {
-        if (null === $value) {
+        if ($value === null) {
             return null;
         }
 

@@ -41,7 +41,7 @@ readonly class XlsFileParser implements FileParser
 
     public function supports(string $fileExtension): bool
     {
-        return 'xlsx' === strtolower($fileExtension) || 'xls' === strtolower($fileExtension);
+        return strtolower($fileExtension) === 'xlsx' || strtolower($fileExtension) === 'xls';
     }
 
     /**
@@ -73,7 +73,7 @@ readonly class XlsFileParser implements FileParser
                 continue;
             }
 
-            if (!is_string($data[0]) || '' === trim($data[0])) {
+            if (!is_string($data[0]) || trim($data[0]) === '') {
                 continue;
             }
 
@@ -107,6 +107,6 @@ readonly class XlsFileParser implements FileParser
      */
     private function isEmptyRow(array $data): bool
     {
-        return empty(array_filter($data, fn ($value) => null !== $value && '' !== $value));
+        return empty(array_filter($data, fn ($value) => $value !== null && $value !== ''));
     }
 }

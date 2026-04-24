@@ -41,7 +41,7 @@ class ConfirmStudentsImportCollection implements IteratorAggregate
 
     public function isEmpty(): bool
     {
-        return 0 === count($this->students);
+        return count($this->students) === 0;
     }
 
     /** @return ArrayIterator<int, ConfirmStudentImportDto> */

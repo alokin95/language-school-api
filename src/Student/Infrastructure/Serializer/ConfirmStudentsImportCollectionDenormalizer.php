@@ -28,7 +28,7 @@ readonly class ConfirmStudentsImportCollectionDenormalizer implements Denormaliz
 
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        return ConfirmStudentsImportCollection::class === $type && is_array($data);
+        return $type === ConfirmStudentsImportCollection::class && is_array($data);
     }
 
     public function getSupportedTypes(?string $format): array

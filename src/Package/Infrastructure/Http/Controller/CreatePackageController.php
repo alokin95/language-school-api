@@ -11,16 +11,13 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class CreatePackageController extends AbstractController
 {
     public function __construct(
         private readonly CreatePackageCommandHandler $commandHandler,
         private readonly PackageIdGenerator $idGenerator,
-        private readonly ValidatorInterface $validator,
     ) {
     }
 
@@ -28,14 +25,8 @@ class CreatePackageController extends AbstractController
     public function __invoke(#[MapRequestPayload] CreatePackageRequest $request): JsonResponse
     {
         $id = $this->idGenerator->generateId();
-        $command = $request->toCommand($id->value);
 
-        $violations = $this->validator->validate($command);
-        if (count($violations) > 0) {
-            throw new UnprocessableEntityHttpException((string) $violations);
-        }
-
-        $this->commandHandler->handle($command);
+        $this->commandHandler->handle($request->toCommand($id->value));
 
         return $this->json(
             ['id' => $id->value],

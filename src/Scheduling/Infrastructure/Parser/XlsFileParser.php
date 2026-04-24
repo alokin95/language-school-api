@@ -87,12 +87,12 @@ readonly class XlsFileParser implements LessonParser
      */
     private function isEmptyRow(array $data): bool
     {
-        return empty(array_filter($data, fn ($value) => null !== $value && '' !== $value));
+        return empty(array_filter($data, fn ($value) => $value !== null && $value !== ''));
     }
 
     public function supports(string $fileExtension): bool
     {
-        return 'xlsx' === strtolower($fileExtension) || 'xls' === strtolower($fileExtension);
+        return strtolower($fileExtension) === 'xlsx' || strtolower($fileExtension) === 'xls';
     }
 
     /**
@@ -109,7 +109,7 @@ readonly class XlsFileParser implements LessonParser
             $raw[0] = $date->format('d-m-Y');
 
             $fullName = $data[1] ?? '';
-            if ('' === $fullName || !is_string($fullName)) {
+            if ($fullName === '' || !is_string($fullName)) {
                 throw new InvalidArgumentException('Student name is required and cannot be blank.');
             }
 
@@ -118,11 +118,11 @@ readonly class XlsFileParser implements LessonParser
                 throw new InvalidArgumentException('Student name is invalid.');
             }
 
-            if (!isset($data[2]) || !is_string($data[2]) || '' === $data[2]) {
+            if (!isset($data[2]) || !is_string($data[2]) || $data[2] === '') {
                 throw new InvalidArgumentException('Lesson status is missing.');
             }
 
-            if (!isset($data[3]) || !is_string($data[3]) || '' === $data[3]) {
+            if (!isset($data[3]) || !is_string($data[3]) || $data[3] === '') {
                 throw new InvalidArgumentException('Payment status is missing.');
             }
 

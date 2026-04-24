@@ -27,7 +27,7 @@ class InstallmentPlanType extends Type
 
     public function convertToPHPValue($value, AbstractPlatform $platform): ?InstallmentPlan
     {
-        if (null === $value) {
+        if ($value === null) {
             return null;
         }
 

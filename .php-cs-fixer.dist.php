@@ -21,6 +21,12 @@ return new PhpCsFixer\Config()
         'strict_param' => true,
         'void_return' => true,
 
+        'yoda_style' => [
+            'equal' => false,
+            'identical' => false,
+            'less_and_greater' => false,
+        ],
+
         'trailing_comma_in_multiline' => [
             'elements' => ['arrays', 'arguments', 'parameters', 'match'],
         ],

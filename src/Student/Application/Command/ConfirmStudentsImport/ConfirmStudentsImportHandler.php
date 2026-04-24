@@ -44,7 +44,7 @@ readonly class ConfirmStudentsImportHandler
             $currentCriterion = new StudentFirstNameEquals($student->firstName)
                 ->and(new StudentLastNameEquals($student->lastName));
 
-            if (null === $criteria) {
+            if ($criteria === null) {
                 $criteria = $currentCriterion;
                 continue;
             }

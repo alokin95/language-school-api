@@ -50,9 +50,9 @@ readonly class CreatePackageCommandHandler
     private function createInstallment(CreatePackageCommand $command): ?InstallmentPlan
     {
         if (
-            null !== $command->installmentEveryN
-            && null !== $command->installmentUnit
-            && null !== $command->installmentAmount
+            $command->installmentEveryN !== null
+            && $command->installmentUnit !== null
+            && $command->installmentAmount !== null
         ) {
             $installmentAmount = new Money($command->installmentAmount, Currency::from($command->priceCurrency));
 

@@ -12,7 +12,7 @@ readonly class StudentId
 {
     public function __construct(public string $value)
     {
-        if ('' === trim($value)) {
+        if (trim($value) === '') {
             throw new InvalidArgumentException('Student ID cannot be empty');
         }
 
