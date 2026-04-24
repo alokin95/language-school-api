@@ -50,10 +50,16 @@ class MoneyType extends Type
             return null;
         }
 
-        return json_encode([
+        $moneyString = json_encode([
             'amount' => $value->amount,
             'currency' => $value->currency->value,
         ]);
+
+        if ($moneyString) {
+            return $moneyString;
+        }
+
+        return null;
     }
 
     public function getName(): string

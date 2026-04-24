@@ -28,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  */
 class CreatePackageCommandHandlerTest extends TestCase
 {
+    private const FIXED_ID = '01JK3S6V5Z8S9P3Q1B4R7T9W2Y';
+
     private InMemoryPackageRepository $repository;
     private InMemoryUnitOfWork $unitOfWork;
     private CreatePackageCommandHandler $handler;
@@ -37,28 +39,30 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->repository = new InMemoryPackageRepository();
         $this->unitOfWork = new InMemoryUnitOfWork();
         DomainEvent::setClock(new FixedClock());
-        $this->handler = new CreatePackageCommandHandler($this->repository, $this->unitOfWork);
+        $this->handler = new CreatePackageCommandHandler(
+            $this->repository,
+            $this->unitOfWork,
+        );
     }
 
     public function testCreatesPackageWithFlatRateAndInstallment(): void
     {
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, new CreatePackageCommand(
+        $this->handler->handle(new CreatePackageCommand(
+            id: self::FIXED_ID,
             name: 'Italian A1',
-            pricingModel: PricingModel::FlatRate,
+            pricingModel: PricingModel::FlatRate->value,
             priceAmount: 18000,
-            priceCurrency: Currency::RSD,
+            priceCurrency: Currency::RSD->value,
             weeklyFrequency: 2,
             numberOfLessons: 20,
             durationInDays: 90,
             installmentEveryN: 4,
-            installmentUnit: InstallmentUnit::Lessons,
+            installmentUnit: InstallmentUnit::Lessons->value,
             installmentAmount: 4500,
             notes: 'For beginners',
         ));
 
-        $package = $this->repository->findById($id);
+        $package = $this->repository->findById(new PackageId(self::FIXED_ID));
 
         $this->assertNotNull($package);
         $this->assertSame('Italian A1', $package->name);
@@ -76,13 +80,12 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithoutInstallmentPlan(): void
     {
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, new CreatePackageCommand(
+        $this->handler->handle(new CreatePackageCommand(
+            id: self::FIXED_ID,
             name: 'One-shot',
-            pricingModel: PricingModel::FlatRate,
+            pricingModel: PricingModel::FlatRate->value,
             priceAmount: 12000,
-            priceCurrency: Currency::RSD,
+            priceCurrency: Currency::RSD->value,
             weeklyFrequency: 2,
             numberOfLessons: 10,
             durationInDays: 60,
@@ -92,7 +95,7 @@ class CreatePackageCommandHandlerTest extends TestCase
             notes: null,
         ));
 
-        $package = $this->repository->findById($id);
+        $package = $this->repository->findById(new PackageId(self::FIXED_ID));
 
         $this->assertNotNull($package);
         $this->assertNull($package->installmentPlan);
@@ -100,13 +103,12 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithPerLessonPricing(): void
     {
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, new CreatePackageCommand(
+        $this->handler->handle(new CreatePackageCommand(
+            id: self::FIXED_ID,
             name: 'Pay as you go',
-            pricingModel: PricingModel::PerLesson,
+            pricingModel: PricingModel::PerLesson->value,
             priceAmount: 1500,
-            priceCurrency: Currency::RSD,
+            priceCurrency: Currency::RSD->value,
             weeklyFrequency: 1,
             numberOfLessons: null,
             durationInDays: null,
@@ -116,7 +118,7 @@ class CreatePackageCommandHandlerTest extends TestCase
             notes: null,
         ));
 
-        $package = $this->repository->findById($id);
+        $package = $this->repository->findById(new PackageId(self::FIXED_ID));
 
         $this->assertNotNull($package);
         $this->assertSame(PricingModel::PerLesson, $package->pricingModel);
@@ -126,23 +128,22 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesOpenEndedPackageWithDaysInstallment(): void
     {
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, new CreatePackageCommand(
+        $this->handler->handle(new CreatePackageCommand(
+            id: self::FIXED_ID,
             name: 'Monthly subscription',
-            pricingModel: PricingModel::FlatRate,
+            pricingModel: PricingModel::FlatRate->value,
             priceAmount: 6000,
-            priceCurrency: Currency::EUR,
+            priceCurrency: Currency::EUR->value,
             weeklyFrequency: 3,
             numberOfLessons: null,
             durationInDays: null,
             installmentEveryN: 30,
-            installmentUnit: InstallmentUnit::Days,
+            installmentUnit: InstallmentUnit::Days->value,
             installmentAmount: 6000,
             notes: null,
         ));
 
-        $package = $this->repository->findById($id);
+        $package = $this->repository->findById(new PackageId(self::FIXED_ID));
 
         $this->assertNotNull($package);
         $this->assertSame(InstallmentUnit::Days, $package->installmentPlan->unit);
@@ -153,13 +154,12 @@ class CreatePackageCommandHandlerTest extends TestCase
     public function testInstallmentOnlyCreatedWhenBothEveryNAndUnitPresent(): void
     {
         // everyN given but unit missing → no installment plan created
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, new CreatePackageCommand(
+        $this->handler->handle(new CreatePackageCommand(
+            id: self::FIXED_ID,
             name: 'Partial installment config',
-            pricingModel: PricingModel::FlatRate,
+            pricingModel: PricingModel::FlatRate->value,
             priceAmount: 12000,
-            priceCurrency: Currency::RSD,
+            priceCurrency: Currency::RSD->value,
             weeklyFrequency: 2,
             numberOfLessons: 10,
             durationInDays: 60,
@@ -169,38 +169,32 @@ class CreatePackageCommandHandlerTest extends TestCase
             notes: null,
         ));
 
-        $package = $this->repository->findById($id);
+        $package = $this->repository->findById(new PackageId(self::FIXED_ID));
 
         $this->assertNull($package->installmentPlan);
     }
 
     public function testUnitOfWorkIsCommitted(): void
     {
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, $this->minimalCommand());
+        $this->handler->handle($this->minimalCommand());
 
         $this->assertTrue($this->unitOfWork->isCommitted());
     }
 
     public function testPackageIsSavedToRepository(): void
     {
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, $this->minimalCommand());
+        $this->handler->handle($this->minimalCommand());
 
         $this->assertCount(1, $this->repository->all());
     }
 
     public function testAggregateFiresNewPackageAddedEvent(): void
     {
-        $id = new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y');
-
-        $this->handler->handle($id, $this->minimalCommand());
+        $this->handler->handle($this->minimalCommand());
 
         // After the handler calls fireEvents(), the queue is cleared.
         // The event was dispatched (even though the handler drops the return value).
-        $package = $this->repository->findById($id);
+        $package = $this->repository->findById(new PackageId(self::FIXED_ID));
         $remainingEvents = $package->fireEvents();
 
         $this->assertCount(0, $remainingEvents);
@@ -211,22 +205,20 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Weekly frequency cannot be greater than 7');
 
-        $this->handler->handle(
-            new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y'),
-            new CreatePackageCommand(
-                name: 'Impossible',
-                pricingModel: PricingModel::FlatRate,
-                priceAmount: 10000,
-                priceCurrency: Currency::RSD,
-                weeklyFrequency: 8,
-                numberOfLessons: 10,
-                durationInDays: 30,
-                installmentEveryN: null,
-                installmentUnit: null,
-                installmentAmount: null,
-                notes: null,
-            ),
-        );
+        $this->handler->handle(new CreatePackageCommand(
+            id: self::FIXED_ID,
+            name: 'Impossible',
+            pricingModel: PricingModel::FlatRate->value,
+            priceAmount: 10000,
+            priceCurrency: Currency::RSD->value,
+            weeklyFrequency: 8,
+            numberOfLessons: 10,
+            durationInDays: 30,
+            installmentEveryN: null,
+            installmentUnit: null,
+            installmentAmount: null,
+            notes: null,
+        ));
     }
 
     public function testLessonsExceedingDurationThrows(): void
@@ -234,43 +226,39 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Number of lessons cannot be greater than duration in days');
 
-        $this->handler->handle(
-            new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y'),
-            new CreatePackageCommand(
-                name: 'Too many',
-                pricingModel: PricingModel::PerLesson,
-                priceAmount: 1500,
-                priceCurrency: Currency::RSD,
-                weeklyFrequency: 3,
-                numberOfLessons: 15,
-                durationInDays: 10,
-                installmentEveryN: null,
-                installmentUnit: null,
-                installmentAmount: null,
-                notes: null,
-            ),
-        );
+        $this->handler->handle(new CreatePackageCommand(
+            id: self::FIXED_ID,
+            name: 'Too many',
+            pricingModel: PricingModel::PerLesson->value,
+            priceAmount: 1500,
+            priceCurrency: Currency::RSD->value,
+            weeklyFrequency: 3,
+            numberOfLessons: 15,
+            durationInDays: 10,
+            installmentEveryN: null,
+            installmentUnit: null,
+            installmentAmount: null,
+            notes: null,
+        ));
     }
 
     public function testFailedCreationDoesNotCommitUnitOfWork(): void
     {
         try {
-            $this->handler->handle(
-                new PackageId('01JK3S6V5Z8S9P3Q1B4R7T9W2Y'),
-                new CreatePackageCommand(
-                    name: 'Bad frequency',
-                    pricingModel: PricingModel::FlatRate,
-                    priceAmount: 10000,
-                    priceCurrency: Currency::RSD,
-                    weeklyFrequency: 9,
-                    numberOfLessons: null,
-                    durationInDays: null,
-                    installmentEveryN: null,
-                    installmentUnit: null,
-                    installmentAmount: null,
-                    notes: null,
-                ),
-            );
+            $this->handler->handle(new CreatePackageCommand(
+                id: self::FIXED_ID,
+                name: 'Bad frequency',
+                pricingModel: PricingModel::FlatRate->value,
+                priceAmount: 10000,
+                priceCurrency: Currency::RSD->value,
+                weeklyFrequency: 9,
+                numberOfLessons: null,
+                durationInDays: null,
+                installmentEveryN: null,
+                installmentUnit: null,
+                installmentAmount: null,
+                notes: null,
+            ));
         } catch (InvalidArgumentException) {
         }
 
@@ -280,10 +268,11 @@ class CreatePackageCommandHandlerTest extends TestCase
     private function minimalCommand(): CreatePackageCommand
     {
         return new CreatePackageCommand(
+            id: self::FIXED_ID,
             name: 'Minimal',
-            pricingModel: PricingModel::PerLesson,
+            pricingModel: PricingModel::PerLesson->value,
             priceAmount: 1500,
-            priceCurrency: Currency::RSD,
+            priceCurrency: Currency::RSD->value,
             weeklyFrequency: 1,
             numberOfLessons: null,
             durationInDays: null,

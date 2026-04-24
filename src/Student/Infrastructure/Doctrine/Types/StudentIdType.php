@@ -38,7 +38,7 @@ class StudentIdType extends Type
             return (string) $value;
         }
 
-        return $value;
+        return is_string($value) ? $value : null;
     }
 
     public function getName(): string

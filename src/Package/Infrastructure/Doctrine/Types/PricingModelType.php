@@ -8,6 +8,8 @@ use App\Package\Domain\Enum\PricingModel;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 
+use function is_string;
+
 class PricingModelType extends Type
 {
     public const string NAME = 'pricing_model';
@@ -19,7 +21,7 @@ class PricingModelType extends Type
 
     public function convertToPHPValue($value, AbstractPlatform $platform): ?PricingModel
     {
-        return null !== $value ? PricingModel::from($value) : null;
+        return is_string($value) ? PricingModel::from($value) : null;
     }
 
     public function convertToDatabaseValue($value, AbstractPlatform $platform): ?string

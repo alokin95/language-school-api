@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Package\Application\CreatePackage;
 
 use App\Package\Domain\Entity\Package;
+use App\Package\Domain\Enum\InstallmentUnit;
+use App\Package\Domain\Enum\PricingModel;
 use App\Package\Domain\Repository\PackageRepository;
 use App\Package\Domain\Repository\UnitOfWork;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
+use App\Shared\Enum\Currency;
 use App\Shared\ValueObject\Money;
 
 readonly class CreatePackageCommandHandler
@@ -19,20 +22,21 @@ readonly class CreatePackageCommandHandler
     ) {
     }
 
-    public function handle(PackageId $packageId, CreatePackageCommand $createPackageCommand): void
+    public function handle(CreatePackageCommand $command): void
     {
-        $price = new Money($createPackageCommand->priceAmount, $createPackageCommand->priceCurrency);
-        $installment = $this->createInstallment($createPackageCommand);
+        $id = new PackageId($command->id);
+        $price = new Money($command->priceAmount, Currency::from($command->priceCurrency));
+        $installment = $this->createInstallment($command);
 
         $package = Package::create(
-            $packageId,
-            $createPackageCommand->name,
-            $createPackageCommand->pricingModel,
+            $id,
+            $command->name,
+            PricingModel::from($command->pricingModel),
             $price,
-            $createPackageCommand->weeklyFrequency,
-            $createPackageCommand->numberOfLessons,
-            $createPackageCommand->durationInDays,
-            $createPackageCommand->notes,
+            $command->weeklyFrequency,
+            $command->numberOfLessons,
+            $command->durationInDays,
+            $command->notes,
             $installment,
         );
 
@@ -43,14 +47,18 @@ readonly class CreatePackageCommandHandler
         $package->fireEvents();
     }
 
-    private function createInstallment(CreatePackageCommand $createPackageCommand): ?InstallmentPlan
+    private function createInstallment(CreatePackageCommand $command): ?InstallmentPlan
     {
-        if (null !== $createPackageCommand->installmentEveryN && null !== $createPackageCommand->installmentUnit) {
-            $installmentAmount = new Money($createPackageCommand->installmentAmount, $createPackageCommand->priceCurrency);
+        if (
+            null !== $command->installmentEveryN
+            && null !== $command->installmentUnit
+            && null !== $command->installmentAmount
+        ) {
+            $installmentAmount = new Money($command->installmentAmount, Currency::from($command->priceCurrency));
 
             return new InstallmentPlan(
-                $createPackageCommand->installmentEveryN,
-                $createPackageCommand->installmentUnit,
+                $command->installmentEveryN,
+                InstallmentUnit::from($command->installmentUnit),
                 $installmentAmount,
             );
         }

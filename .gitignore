@@ -57,3 +57,5 @@ docker-compose.override.yml
 /.phpstan-tmp/
 ###< phpstan/phpstan ###
 config/reference.php
+
+CLAUDE.md
