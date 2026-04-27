@@ -24,20 +24,16 @@ readonly class CreatePackageCommandHandler
 
     public function handle(CreatePackageCommand $command): void
     {
-        $id = new PackageId($command->id);
-        $price = new Money($command->priceAmount, Currency::from($command->priceCurrency));
-        $installment = $this->createInstallment($command);
-
         $package = Package::create(
-            $id,
+            new PackageId($command->id),
             $command->name,
             PricingModel::from($command->pricingModel),
-            $price,
+            new Money($command->priceAmount, Currency::from($command->priceCurrency)),
             $command->weeklyFrequency,
             $command->numberOfLessons,
             $command->durationInDays,
             $command->notes,
-            $installment,
+            $this->buildInstallment($command),
         );
 
         $this->packageRepository->save($package);
@@ -47,22 +43,19 @@ readonly class CreatePackageCommandHandler
         $package->fireEvents();
     }
 
-    private function createInstallment(CreatePackageCommand $command): ?InstallmentPlan
+    private function buildInstallment(CreatePackageCommand $command): ?InstallmentPlan
     {
-        if (
-            $command->installmentEveryN !== null
-            && $command->installmentUnit !== null
-            && $command->installmentAmount !== null
+        if ($command->installmentEveryN === null
+            || $command->installmentUnit === null
+            || $command->installmentAmount === null
         ) {
-            $installmentAmount = new Money($command->installmentAmount, Currency::from($command->priceCurrency));
-
-            return new InstallmentPlan(
-                $command->installmentEveryN,
-                InstallmentUnit::from($command->installmentUnit),
-                $installmentAmount,
-            );
+            return null;
         }
 
-        return null;
+        return new InstallmentPlan(
+            $command->installmentEveryN,
+            InstallmentUnit::from($command->installmentUnit),
+            new Money($command->installmentAmount, Currency::from($command->priceCurrency)),
+        );
     }
 }
