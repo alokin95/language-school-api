@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Scheduling\Infrastructure\Parser;
 
 use App\Scheduling\Application\Query\PreviewLessonsImport\ParsedRowDto;
-use App\Scheduling\Domain\Entity\Enum\PaymentStatus;
-use App\Scheduling\Domain\Entity\Enum\Status;
+use App\Scheduling\Domain\Enum\PaymentStatus;
+use App\Scheduling\Domain\Enum\Status;
 use App\Scheduling\Infrastructure\Parser\XlsFileParser;
 use App\Shared\Infrastructure\SystemClock;
 use PHPUnit\Framework\TestCase;

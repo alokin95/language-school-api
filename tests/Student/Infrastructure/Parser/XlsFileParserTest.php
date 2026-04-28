@@ -6,18 +6,18 @@ namespace App\Tests\Student\Infrastructure\Parser;
 
 use App\Student\Application\Query\PreviewStudentsImport\NameCellParser;
 use App\Student\Application\Query\PreviewStudentsImport\StudentDto;
-use App\Student\Infrastructure\Parser\XlsFileParser;
+use App\Student\Infrastructure\Parser\XlsStudentParser;
 use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use PHPUnit\Framework\TestCase;
 
 class XlsFileParserTest extends TestCase
 {
-    private XlsFileParser $parser;
+    private XlsStudentParser $parser;
 
     protected function setUp(): void
     {
-        $this->parser = new XlsFileParser(new NameCellParser());
+        $this->parser = new XlsStudentParser(new NameCellParser());
     }
 
     /**

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Package\Application\CreatePackage;
 
-use App\Package\Application\CreatePackage\CreatePackageCommand;
-use App\Package\Application\CreatePackage\CreatePackageCommandHandler;
+use App\Package\Application\Command\CreatePackage\CreatePackage;
+use App\Package\Application\Command\CreatePackage\CreatePackageHandler;
 use App\Package\Domain\Enum\InstallmentUnit;
 use App\Package\Domain\Enum\PricingModel;
 use App\Package\Domain\ValueObject\PackageId;
+use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\Event\DomainEvent;
-use App\Shared\Enum\Currency;
 use App\Tests\Package\Infrastructure\InMemory\InMemoryPackageRepository;
 use App\Tests\Shared\Infrastructure\Clock\FixedClock;
 use App\Tests\Shared\Infrastructure\InMemory\InMemoryUnitOfWork;
@@ -32,14 +32,14 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     private InMemoryPackageRepository $repository;
     private InMemoryUnitOfWork $unitOfWork;
-    private CreatePackageCommandHandler $handler;
+    private CreatePackageHandler $handler;
 
     protected function setUp(): void
     {
         $this->repository = new InMemoryPackageRepository();
         $this->unitOfWork = new InMemoryUnitOfWork();
         DomainEvent::setClock(new FixedClock());
-        $this->handler = new CreatePackageCommandHandler(
+        $this->handler = new CreatePackageHandler(
             $this->repository,
             $this->unitOfWork,
         );
@@ -47,7 +47,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithFlatRateAndInstallment(): void
     {
-        $this->handler->handle(new CreatePackageCommand(
+        $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Italian A1',
             pricingModel: PricingModel::FlatRate->value,
@@ -80,7 +80,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithoutInstallmentPlan(): void
     {
-        $this->handler->handle(new CreatePackageCommand(
+        $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
             name: 'One-shot',
             pricingModel: PricingModel::FlatRate->value,
@@ -103,7 +103,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithPerLessonPricing(): void
     {
-        $this->handler->handle(new CreatePackageCommand(
+        $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Pay as you go',
             pricingModel: PricingModel::PerLesson->value,
@@ -128,7 +128,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesOpenEndedPackageWithDaysInstallment(): void
     {
-        $this->handler->handle(new CreatePackageCommand(
+        $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Monthly subscription',
             pricingModel: PricingModel::FlatRate->value,
@@ -154,7 +154,7 @@ class CreatePackageCommandHandlerTest extends TestCase
     public function testInstallmentOnlyCreatedWhenBothEveryNAndUnitPresent(): void
     {
         // everyN given but unit missing → no installment plan created
-        $this->handler->handle(new CreatePackageCommand(
+        $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Partial installment config',
             pricingModel: PricingModel::FlatRate->value,
@@ -205,7 +205,7 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Weekly frequency cannot be greater than 7');
 
-        $this->handler->handle(new CreatePackageCommand(
+        $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Impossible',
             pricingModel: PricingModel::FlatRate->value,
@@ -226,7 +226,7 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Number of lessons cannot be greater than duration in days');
 
-        $this->handler->handle(new CreatePackageCommand(
+        $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Too many',
             pricingModel: PricingModel::PerLesson->value,
@@ -245,7 +245,7 @@ class CreatePackageCommandHandlerTest extends TestCase
     public function testFailedCreationDoesNotCommitUnitOfWork(): void
     {
         try {
-            $this->handler->handle(new CreatePackageCommand(
+            $this->handler->handle(new CreatePackage(
                 id: self::FIXED_ID,
                 name: 'Bad frequency',
                 pricingModel: PricingModel::FlatRate->value,
@@ -265,9 +265,9 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->assertFalse($this->unitOfWork->isCommitted());
     }
 
-    private function minimalCommand(): CreatePackageCommand
+    private function minimalCommand(): CreatePackage
     {
-        return new CreatePackageCommand(
+        return new CreatePackage(
             id: self::FIXED_ID,
             name: 'Minimal',
             pricingModel: PricingModel::PerLesson->value,

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Domain\Entity;
 
-use App\Scheduling\Domain\Entity\Enum\PaymentStatus;
-use App\Scheduling\Domain\Entity\Enum\Status;
+use App\Scheduling\Domain\Enum\PaymentStatus;
+use App\Scheduling\Domain\Enum\Status;
 use App\Scheduling\Domain\Event\LessonImported;
 use App\Scheduling\Domain\ValueObject\LessonId;
 use App\Scheduling\Domain\ValueObject\ParticipantId;
 use App\Shared\Domain\Entity\AggregateRoot;
-use App\Shared\ValueObject\Money;
+use App\Shared\Domain\ValueObject\Money;
 use DateTimeImmutable;
 
 class Lesson extends AggregateRoot

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Student\Application\Command\CreateStudent;
 
 use App\Student\Domain\Entity\Student;
+use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\Repository\StudentRepository;
 use App\Student\Domain\Repository\UnitOfWork;
 
@@ -20,12 +21,12 @@ readonly class CreateStudentHandler
     {
         $student = Student::create(
             $createStudent->id,
-            $createStudent->createStudentDto->firstName,
-            $createStudent->createStudentDto->lastName,
-            $createStudent->createStudentDto->type,
-            $createStudent->createStudentDto->nickname,
-            $createStudent->createStudentDto->email,
-            $createStudent->createStudentDto->phone,
+            $createStudent->firstName,
+            $createStudent->lastName,
+            StudentType::tryFrom($createStudent->type),
+            $createStudent->nickname,
+            $createStudent->email,
+            $createStudent->phone,
         );
 
         $this->studentRepository->save($student);

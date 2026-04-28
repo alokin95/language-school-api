@@ -9,7 +9,7 @@ use App\Package\Domain\Event\PackageCreated;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Domain\Entity\AggregateRoot;
-use App\Shared\ValueObject\Money;
+use App\Shared\Domain\ValueObject\Money;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\GeneratedValue;

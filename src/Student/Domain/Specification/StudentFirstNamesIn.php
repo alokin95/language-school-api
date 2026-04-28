@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Student\Domain\Specification;
 
-use App\Shared\Specification\Criteria\FieldCriteria;
-use App\Shared\Specification\Enum\ComparisonOperator;
+use App\Shared\Domain\Specification\Criteria\FieldCriteria;
+use App\Shared\Domain\Specification\Enum\ComparisonOperator;
 
 readonly class StudentFirstNamesIn extends FieldCriteria
 {

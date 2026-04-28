@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Student\Domain\Repository;
 
-use App\Shared\Specification\Criteria\Criteria;
+use App\Shared\Domain\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
 use Doctrine\Common\Collections\Collection;
 

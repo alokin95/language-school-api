@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Application\Query\PreviewLessonsImport;
 
-use App\Scheduling\Domain\Entity\Enum\PaymentStatus;
-use App\Scheduling\Domain\Entity\Enum\Status;
+use App\Scheduling\Domain\Enum\PaymentStatus;
+use App\Scheduling\Domain\Enum\Status;
 
 class LessonDto
 {

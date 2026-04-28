@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Package\Domain\ValueObject;
 
 use App\Package\Domain\Enum\InstallmentUnit;
-use App\Shared\ValueObject\Money;
+use App\Shared\Domain\ValueObject\Money;
 use InvalidArgumentException;
 
 final readonly class InstallmentPlan

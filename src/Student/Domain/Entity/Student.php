@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Student\Domain\Entity;
 
 use App\Shared\Domain\Entity\AggregateRoot;
-use App\Student\Domain\Enum\Type;
+use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\Event\StudentCreated;
 use App\Student\Domain\Event\StudentImported;
 use App\Student\Domain\ValueObject\StudentId;
@@ -63,7 +63,7 @@ class Student extends AggregateRoot
         }
     }
 
-    public Type $type {
+    public StudentType $type {
         get => $this->type;
         set {
             $this->type = $value;
@@ -85,7 +85,7 @@ class Student extends AggregateRoot
         $this->id = $id;
         $this->firstName = $firstName;
         $this->lastName = $lastName;
-        $this->type = Type::OneOnOne;
+        $this->type = StudentType::OneOnOne;
         $this->nickname = $nickname;
         $this->email = $email;
         $this->phone = $phone;
@@ -100,13 +100,13 @@ class Student extends AggregateRoot
     }
 
     public static function create(
-        StudentId $id,
-        string $firstName,
-        string $lastName,
-        Type $type,
-        ?string $nickname,
-        ?string $email,
-        ?string $phone,
+        StudentId   $id,
+        string      $firstName,
+        string      $lastName,
+        StudentType $type,
+        ?string     $nickname,
+        ?string     $email,
+        ?string     $phone,
     ): self {
         $student = new self($id, $firstName, $lastName, $nickname, $email, $phone);
 

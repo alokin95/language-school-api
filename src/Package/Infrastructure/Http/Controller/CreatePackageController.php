@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Package\Infrastructure\Http\Controller;
 
-use App\Package\Application\CreatePackage\CreatePackageCommandHandler;
+use App\Package\Application\Command\CreatePackage\CreatePackageHandler;
 use App\Package\Domain\Repository\PackageIdGenerator;
 use App\Package\Infrastructure\Http\Request\CreatePackageRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class CreatePackageController extends AbstractController
 {
     public function __construct(
-        private readonly CreatePackageCommandHandler $commandHandler,
+        private readonly CreatePackageHandler $commandHandler,
         private readonly PackageIdGenerator $idGenerator,
     ) {
     }

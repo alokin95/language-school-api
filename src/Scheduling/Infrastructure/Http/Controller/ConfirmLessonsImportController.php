@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Infrastructure\Http\Controller;
 
-use App\Scheduling\Application\Command\Import\ConfirmLessonsImport\ConfirmLessonImportCollection;
-use App\Scheduling\Application\Command\Import\ConfirmLessonsImport\ConfirmLessonsImport;
-use App\Scheduling\Application\Command\Import\ConfirmLessonsImport\ConfirmLessonsImportHandler;
+use App\Scheduling\Application\Command\ConfirmLessonsImport\ConfirmLessonImportCollection;
+use App\Scheduling\Application\Command\ConfirmLessonsImport\ConfirmLessonsImport;
+use App\Scheduling\Application\Command\ConfirmLessonsImport\ConfirmLessonsImportHandler;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedJsonResponse;

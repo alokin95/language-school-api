@@ -11,7 +11,7 @@ use function count;
 readonly class PreviewStudentsImportHandler
 {
     public function __construct(
-        private FileParser $studentParser,
+        private StudentParser $studentParser,
         private ExistingStudentsQuery $existingStudentsQuery,
     ) {
     }

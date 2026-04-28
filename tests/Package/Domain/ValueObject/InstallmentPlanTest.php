@@ -6,8 +6,8 @@ namespace App\Tests\Package\Domain\ValueObject;
 
 use App\Package\Domain\Enum\InstallmentUnit;
 use App\Package\Domain\ValueObject\InstallmentPlan;
-use App\Shared\Enum\Currency;
-use App\Shared\ValueObject\Money;
+use App\Shared\Domain\Enum\Currency;
+use App\Shared\Domain\ValueObject\Money;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 

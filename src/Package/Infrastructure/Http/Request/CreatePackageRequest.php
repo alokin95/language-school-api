@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Package\Infrastructure\Http\Request;
 
-use App\Package\Application\CreatePackage\CreatePackageCommand;
+use App\Package\Application\Command\CreatePackage\CreatePackage;
 use App\Package\Domain\Enum\InstallmentUnit;
 use App\Package\Domain\Enum\PricingModel;
-use App\Shared\Enum\Currency;
+use App\Shared\Domain\Enum\Currency;
 
 readonly class CreatePackageRequest
 {
@@ -26,9 +26,9 @@ readonly class CreatePackageRequest
     ) {
     }
 
-    public function toCommand(string $id): CreatePackageCommand
+    public function toCommand(string $id): CreatePackage
     {
-        return new CreatePackageCommand(
+        return new CreatePackage(
             id: $id,
             name: $this->name,
             pricingModel: $this->pricingModel->value,

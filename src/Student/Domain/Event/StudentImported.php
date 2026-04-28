@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Student\Domain\Event;
 
 use App\Shared\Domain\Event\DomainEvent;
+use App\Student\Domain\Enum\EventType;
 use App\Student\Domain\ValueObject\StudentId;
 
 class StudentImported extends DomainEvent

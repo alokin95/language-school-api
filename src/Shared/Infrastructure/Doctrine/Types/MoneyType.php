@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Doctrine\Types;
 
-use App\Shared\Enum\Currency;
-use App\Shared\ValueObject\Money;
+use App\Shared\Domain\Enum\Currency;
+use App\Shared\Domain\ValueObject\Money;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
 

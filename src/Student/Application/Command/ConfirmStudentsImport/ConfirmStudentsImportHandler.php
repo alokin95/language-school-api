@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Student\Application\Command\ConfirmStudentsImport;
 
-use App\Shared\Specification\Criteria\Criteria;
+use App\Shared\Domain\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Domain\Repository\StudentRepository;

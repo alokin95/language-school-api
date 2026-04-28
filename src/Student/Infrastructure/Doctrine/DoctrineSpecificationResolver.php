@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Student\Infrastructure\Doctrine;
 
-use App\Shared\Specification\Criteria\CompositeCriteria;
-use App\Shared\Specification\Criteria\Criteria;
-use App\Shared\Specification\Criteria\FieldCriteria;
-use App\Shared\Specification\Criteria\NegationCriteria;
-use App\Shared\Specification\Enum\ComparisonOperator;
-use App\Shared\Specification\Enum\LogicalOperator;
+use App\Shared\Domain\Specification\Criteria\CompositeCriteria;
+use App\Shared\Domain\Specification\Criteria\Criteria;
+use App\Shared\Domain\Specification\Criteria\FieldCriteria;
+use App\Shared\Domain\Specification\Criteria\NegationCriteria;
+use App\Shared\Domain\Specification\Enum\ComparisonOperator;
+use App\Shared\Domain\Specification\Enum\LogicalOperator;
 use Doctrine\ORM\Query\Expr\Andx;
 use Doctrine\ORM\Query\Expr\Comparison;
 use Doctrine\ORM\Query\Expr\Func;

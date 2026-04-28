@@ -9,7 +9,7 @@ use App\Package\Domain\Enum\PricingModel;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Domain\Event\DomainEvent;
-use App\Shared\ValueObject\Money;
+use App\Shared\Domain\ValueObject\Money;
 
 class PackageCreated extends DomainEvent
 {
