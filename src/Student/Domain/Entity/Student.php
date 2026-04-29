@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Student\Domain\Entity;
 
 use App\Shared\Domain\Entity\AggregateRoot;
+use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\Event\StudentCreated;
 use App\Student\Domain\Event\StudentImported;
@@ -78,14 +79,23 @@ class Student extends AggregateRoot
         StudentId $id,
         string $firstName,
         string $lastName,
+        StudentType $type = StudentType::OneOnOne,
         ?string $nickname = null,
         ?string $email = null,
         ?string $phone = null,
     ) {
+        if (trim($firstName) === '') {
+            throw new InvalidArgumentException('student.first_name_empty');
+        }
+
+        if (trim($lastName) === '') {
+            throw new InvalidArgumentException('student.last_name_empty');
+        }
+
         $this->id = $id;
         $this->firstName = $firstName;
         $this->lastName = $lastName;
-        $this->type = StudentType::OneOnOne;
+        $this->type = $type;
         $this->nickname = $nickname;
         $this->email = $email;
         $this->phone = $phone;
@@ -93,22 +103,22 @@ class Student extends AggregateRoot
 
     public static function import(StudentId $id, string $firstName, string $lastName, ?string $email = null): self
     {
-        $student = new self($id, $firstName, $lastName, $email, null);
+        $student = new self($id, $firstName, $lastName, StudentType::OneOnOne, null, $email);
         $student->recordEvent(new StudentImported($id, $firstName, $lastName));
 
         return $student;
     }
 
     public static function create(
-        StudentId   $id,
-        string      $firstName,
-        string      $lastName,
+        StudentId $id,
+        string $firstName,
+        string $lastName,
         StudentType $type,
-        ?string     $nickname,
-        ?string     $email,
-        ?string     $phone,
+        ?string $nickname = null,
+        ?string $email = null,
+        ?string $phone = null,
     ): self {
-        $student = new self($id, $firstName, $lastName, $nickname, $email, $phone);
+        $student = new self($id, $firstName, $lastName, StudentType::OneOnOne, $nickname, $email, $phone);
 
         $student->recordEvent(new StudentCreated($id, $firstName, $lastName, $type, $nickname, $email, $phone));
 

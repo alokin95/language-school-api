@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Student\Application\Command\CreateStudent;
 
+use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\Repository\StudentRepository;
@@ -19,11 +20,14 @@ readonly class CreateStudentHandler
 
     public function handle(CreateStudent $createStudent): void
     {
+        $type = StudentType::tryFrom($createStudent->type)
+            ?? throw new InvalidArgumentException('student.type_unknown', ['type' => $createStudent->type]);
+
         $student = Student::create(
             $createStudent->id,
             $createStudent->firstName,
             $createStudent->lastName,
-            StudentType::tryFrom($createStudent->type),
+            $type,
             $createStudent->nickname,
             $createStudent->email,
             $createStudent->phone,

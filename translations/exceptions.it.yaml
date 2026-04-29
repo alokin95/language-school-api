@@ -1,0 +1,26 @@
+package:
+    name_empty: 'Il nome del pacchetto non può essere vuoto'
+    weekly_frequency_out_of_range: 'La frequenza settimanale deve essere compresa tra 1 e 7'
+    number_of_lessons_invalid: 'Il numero di lezioni deve essere almeno 1'
+    duration_in_days_invalid: 'La durata deve essere di almeno 1 giorno'
+    lessons_exceed_duration: 'Il numero di lezioni non può superare la durata in giorni'
+    id_empty: 'L''ID del pacchetto non può essere vuoto'
+
+installment:
+    interval_invalid: 'L''intervallo di rata deve essere almeno 1'
+
+money:
+    amount_negative: 'L''importo non può essere negativo'
+
+lesson:
+    id_empty: 'L''ID della lezione non può essere vuoto'
+
+participant:
+    id_empty: 'L''ID del partecipante non può essere vuoto'
+
+student:
+    id_empty: 'L''ID dello studente non può essere vuoto'
+    id_too_short: 'L''ID dello studente è troppo corto per essere univoco'
+    first_name_empty: 'Il nome dello studente non può essere vuoto'
+    last_name_empty: 'Il cognome dello studente non può essere vuoto'
+    type_unknown: 'Tipo di studente sconosciuto: "{{ type }}"'

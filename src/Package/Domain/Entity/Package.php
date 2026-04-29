@@ -9,13 +9,13 @@ use App\Package\Domain\Event\PackageCreated;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Domain\Entity\AggregateRoot;
+use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Shared\Domain\ValueObject\Money;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\GeneratedValue;
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\Table;
-use InvalidArgumentException;
 
 #[Table(name: 'packages')]
 #[Entity]
@@ -89,15 +89,23 @@ class Package extends AggregateRoot
         ?InstallmentPlan $installmentPlan,
     ) {
         if (trim($name) === '') {
-            throw new InvalidArgumentException('Package name cannot be empty');
+            throw new InvalidArgumentException('package.name_empty');
         }
 
-        if ($weeklyFrequency > 7) {
-            throw new InvalidArgumentException('Weekly frequency cannot be greater than 7');
+        if ($weeklyFrequency < 1 || $weeklyFrequency > 7) {
+            throw new InvalidArgumentException('package.weekly_frequency_out_of_range');
         }
 
-        if ($numberOfLessons && $durationInDays && $numberOfLessons > $durationInDays) {
-            throw new InvalidArgumentException('Number of lessons cannot be greater than duration in days');
+        if ($numberOfLessons !== null && $numberOfLessons < 1) {
+            throw new InvalidArgumentException('package.number_of_lessons_invalid');
+        }
+
+        if ($durationInDays !== null && $durationInDays < 1) {
+            throw new InvalidArgumentException('package.duration_in_days_invalid');
+        }
+
+        if ($numberOfLessons !== null && $durationInDays !== null && $numberOfLessons > $durationInDays) {
+            throw new InvalidArgumentException('package.lessons_exceed_duration');
         }
 
         $this->packageId = $packageId;

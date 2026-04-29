@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Student\Domain\ValueObject;
 
-use InvalidArgumentException;
+use App\Shared\Domain\Exception\InvalidArgumentException;
 
 use function strlen;
 
@@ -13,11 +13,11 @@ readonly class StudentId
     public function __construct(public string $value)
     {
         if (trim($value) === '') {
-            throw new InvalidArgumentException('Student ID cannot be empty');
+            throw new InvalidArgumentException('student.id_empty');
         }
 
         if (strlen($value) < 10) {
-            throw new InvalidArgumentException('Student ID is too short to be unique');
+            throw new InvalidArgumentException('student.id_too_short');
         }
     }
 

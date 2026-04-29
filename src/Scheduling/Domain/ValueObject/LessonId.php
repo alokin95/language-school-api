@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Domain\ValueObject;
 
-use InvalidArgumentException;
+use App\Shared\Domain\Exception\InvalidArgumentException;
 
 readonly class LessonId
 {
     public function __construct(public string $value)
     {
-        if (empty($this->value)) {
-            throw new InvalidArgumentException('Lesson ID cannot be empty');
+        if (trim($value) === '') {
+            throw new InvalidArgumentException('lesson.id_empty');
         }
     }
 

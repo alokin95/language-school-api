@@ -1,0 +1,26 @@
+package:
+    name_empty: 'Naziv paketa ne sme biti prazan'
+    weekly_frequency_out_of_range: 'Nedeljna učestalost mora biti između 1 i 7'
+    number_of_lessons_invalid: 'Broj lekcija mora biti najmanje 1'
+    duration_in_days_invalid: 'Trajanje mora biti najmanje 1 dan'
+    lessons_exceed_duration: 'Broj lekcija ne sme biti veći od trajanja u danima'
+    id_empty: 'ID paketa ne sme biti prazan'
+
+installment:
+    interval_invalid: 'Interval rate mora biti najmanje 1'
+
+money:
+    amount_negative: 'Iznos ne sme biti negativan'
+
+lesson:
+    id_empty: 'ID lekcije ne sme biti prazan'
+
+participant:
+    id_empty: 'ID učesnika ne sme biti prazan'
+
+student:
+    id_empty: 'ID studenta ne sme biti prazan'
+    id_too_short: 'ID studenta je prekratak'
+    first_name_empty: 'Ime studenta ne sme biti prazno'
+    last_name_empty: 'Prezime studenta ne sme biti prazno'
+    type_unknown: 'Nepoznat tip studenta: "{{ type }}"'

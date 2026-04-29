@@ -12,13 +12,13 @@ use App\Student\Domain\ValueObject\StudentId;
 class StudentCreated extends DomainEvent
 {
     public function __construct(
-        public readonly StudentId   $id,
-        public readonly string      $firstName,
-        public readonly string      $lastName,
+        public readonly StudentId $id,
+        public readonly string $firstName,
+        public readonly string $lastName,
         public readonly StudentType $type,
-        public readonly ?string     $nickname,
-        public readonly ?string     $email,
-        public readonly ?string     $phone,
+        public readonly ?string $nickname,
+        public readonly ?string $email,
+        public readonly ?string $phone,
     ) {
         parent::__construct();
     }

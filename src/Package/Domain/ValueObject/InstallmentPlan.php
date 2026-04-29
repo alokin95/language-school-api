@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Package\Domain\ValueObject;
 
 use App\Package\Domain\Enum\InstallmentUnit;
+use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Shared\Domain\ValueObject\Money;
-use InvalidArgumentException;
 
 final readonly class InstallmentPlan
 {
@@ -16,7 +16,7 @@ final readonly class InstallmentPlan
         public Money $money,
     ) {
         if ($everyN < 1) {
-            throw new InvalidArgumentException('everyN must be at least 1.');
+            throw new InvalidArgumentException('installment.interval_invalid');
         }
     }
 
