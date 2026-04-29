@@ -203,7 +203,7 @@ class CreatePackageCommandHandlerTest extends TestCase
     public function testWeeklyFrequencyAbove7Throws(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Weekly frequency cannot be greater than 7');
+        $this->expectExceptionMessage('package.weekly_frequency_out_of_range');
 
         $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,
@@ -224,7 +224,7 @@ class CreatePackageCommandHandlerTest extends TestCase
     public function testLessonsExceedingDurationThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Number of lessons cannot be greater than duration in days');
+        $this->expectExceptionMessage('package.lessons_exceed_duration');
 
         $this->handler->handle(new CreatePackage(
             id: self::FIXED_ID,

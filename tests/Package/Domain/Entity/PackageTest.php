@@ -179,7 +179,7 @@ class PackageTest extends TestCase
     public function testWeeklyFrequencyAbove7Throws(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Weekly frequency cannot be greater than 7');
+        $this->expectExceptionMessage('package.weekly_frequency_out_of_range');
 
         Package::create(
             $this->id,
@@ -197,7 +197,7 @@ class PackageTest extends TestCase
     public function testLessonsExceedingDurationThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Number of lessons cannot be greater than duration in days');
+        $this->expectExceptionMessage('package.lessons_exceed_duration');
 
         Package::create(
             $this->id,

@@ -77,7 +77,7 @@ class InstallmentPlanTest extends TestCase
     public function testEveryNZeroThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('everyN must be at least 1.');
+        $this->expectExceptionMessage('installment.interval_invalid');
 
         new InstallmentPlan(0, InstallmentUnit::Days, $this->money);
     }
