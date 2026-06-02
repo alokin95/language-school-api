@@ -7,7 +7,6 @@ namespace App\Student\Infrastructure\Query;
 use App\Student\Application\Query\PreviewStudentsImport\ExistingStudentSet;
 use App\Student\Application\Query\PreviewStudentsImport\ExistingStudentsQuery;
 use App\Student\Application\Query\PreviewStudentsImport\StudentCollection;
-use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentRepository;
 use App\Student\Domain\Specification\StudentFirstNameEquals;
 use App\Student\Domain\Specification\StudentLastNameEquals;
@@ -40,7 +39,6 @@ readonly class RepositoryExistingStudentsQuery implements ExistingStudentsQuery
             $criteria = $criteria->or($currentCriterion);
         }
 
-        /** @var Student[] $existingEntities */
         $existingEntities = $this->studentRepository->searchBy($criteria);
 
         $lowercaseNames = [];

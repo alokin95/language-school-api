@@ -17,15 +17,6 @@ use App\Tests\Shared\Infrastructure\InMemory\InMemoryUnitOfWork;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Use-case test — tests CreatePackageCommandHandler as the application use case.
- *
- * Use-case test: the handler IS the use case in DDD terms — it orchestrates the domain.
- * Infrastructure (repository, unit of work) is replaced with in-memory test doubles
- * so the handler is tested in isolation from the database. No HTTP, no Symfony kernel.
- * This class is a use-case test because it exercises application layer behaviour,
- * not domain objects or infrastructure adapters.
- */
 class CreatePackageCommandHandlerTest extends TestCase
 {
     private const FIXED_ID = '01JK3S6V5Z8S9P3Q1B4R7T9W2Y';
@@ -47,7 +38,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithFlatRateAndInstallment(): void
     {
-        $this->handler->handle(new CreatePackage(
+        ($this->handler)(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Italian A1',
             pricingModel: PricingModel::FlatRate->value,
@@ -80,7 +71,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithoutInstallmentPlan(): void
     {
-        $this->handler->handle(new CreatePackage(
+        ($this->handler)(new CreatePackage(
             id: self::FIXED_ID,
             name: 'One-shot',
             pricingModel: PricingModel::FlatRate->value,
@@ -103,7 +94,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesPackageWithPerLessonPricing(): void
     {
-        $this->handler->handle(new CreatePackage(
+        ($this->handler)(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Pay as you go',
             pricingModel: PricingModel::PerLesson->value,
@@ -128,7 +119,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testCreatesOpenEndedPackageWithDaysInstallment(): void
     {
-        $this->handler->handle(new CreatePackage(
+        ($this->handler)(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Monthly subscription',
             pricingModel: PricingModel::FlatRate->value,
@@ -153,8 +144,7 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testInstallmentOnlyCreatedWhenBothEveryNAndUnitPresent(): void
     {
-        // everyN given but unit missing → no installment plan created
-        $this->handler->handle(new CreatePackage(
+        ($this->handler)(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Partial installment config',
             pricingModel: PricingModel::FlatRate->value,
@@ -176,24 +166,22 @@ class CreatePackageCommandHandlerTest extends TestCase
 
     public function testUnitOfWorkIsCommitted(): void
     {
-        $this->handler->handle($this->minimalCommand());
+        ($this->handler)($this->minimalCommand());
 
         $this->assertTrue($this->unitOfWork->isCommitted());
     }
 
     public function testPackageIsSavedToRepository(): void
     {
-        $this->handler->handle($this->minimalCommand());
+        ($this->handler)($this->minimalCommand());
 
         $this->assertCount(1, $this->repository->all());
     }
 
     public function testAggregateFiresNewPackageAddedEvent(): void
     {
-        $this->handler->handle($this->minimalCommand());
+        ($this->handler)($this->minimalCommand());
 
-        // After the handler calls fireEvents(), the queue is cleared.
-        // The event was dispatched (even though the handler drops the return value).
         $package = $this->repository->findById(new PackageId(self::FIXED_ID));
         $remainingEvents = $package->fireEvents();
 
@@ -205,7 +193,7 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('package.weekly_frequency_out_of_range');
 
-        $this->handler->handle(new CreatePackage(
+        ($this->handler)(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Impossible',
             pricingModel: PricingModel::FlatRate->value,
@@ -226,7 +214,7 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('package.lessons_exceed_duration');
 
-        $this->handler->handle(new CreatePackage(
+        ($this->handler)(new CreatePackage(
             id: self::FIXED_ID,
             name: 'Too many',
             pricingModel: PricingModel::PerLesson->value,
@@ -245,7 +233,7 @@ class CreatePackageCommandHandlerTest extends TestCase
     public function testFailedCreationDoesNotCommitUnitOfWork(): void
     {
         try {
-            $this->handler->handle(new CreatePackage(
+            ($this->handler)(new CreatePackage(
                 id: self::FIXED_ID,
                 name: 'Bad frequency',
                 pricingModel: PricingModel::FlatRate->value,

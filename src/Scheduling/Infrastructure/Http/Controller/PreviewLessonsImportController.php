@@ -25,7 +25,7 @@ class PreviewLessonsImportController extends AbstractController
     {
         $query = new PreviewLessonsImport($file->getRealPath());
 
-        $generator = $this->handler->handle($query);
+        $generator = $this->handler->__invoke($query);
 
         return new StreamedJsonResponse([
             'data' => $generator,

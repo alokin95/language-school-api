@@ -19,7 +19,7 @@ readonly class PreviewStudentsImportHandler
     /**
      * @return Generator<EnrichedStudentPreviewDto>
      */
-    public function handle(PreviewStudentsImport $command): Generator
+    public function __invoke(PreviewStudentsImport $command): Generator
     {
         $chunkSize = 200;
         $buffer = StudentCollection::create();

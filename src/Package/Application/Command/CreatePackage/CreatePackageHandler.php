@@ -11,10 +11,11 @@ use App\Package\Domain\Repository\PackageRepository;
 use App\Package\Domain\Repository\UnitOfWork;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
+use App\Shared\Application\Command\CommandHandlerInterface;
 use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\ValueObject\Money;
 
-readonly class CreatePackageHandler
+readonly class CreatePackageHandler implements CommandHandlerInterface
 {
     public function __construct(
         private PackageRepository $packageRepository,
@@ -22,7 +23,7 @@ readonly class CreatePackageHandler
     ) {
     }
 
-    public function handle(CreatePackage $command): void
+    public function __invoke(CreatePackage $command): void
     {
         $package = Package::create(
             new PackageId($command->id),

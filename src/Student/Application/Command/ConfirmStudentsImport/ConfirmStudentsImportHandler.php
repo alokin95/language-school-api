@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Student\Application\Command\ConfirmStudentsImport;
 
+use App\Shared\Application\Command\CommandHandlerInterface;
 use App\Shared\Domain\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentIdGenerator;
@@ -12,7 +13,7 @@ use App\Student\Domain\Repository\UnitOfWork;
 use App\Student\Domain\Specification\StudentFirstNameEquals;
 use App\Student\Domain\Specification\StudentLastNameEquals;
 
-readonly class ConfirmStudentsImportHandler
+readonly class ConfirmStudentsImportHandler implements CommandHandlerInterface
 {
     public function __construct(
         private StudentRepository $studentRepository,
@@ -21,7 +22,7 @@ readonly class ConfirmStudentsImportHandler
     ) {
     }
 
-    public function handle(ConfirmStudentsImport $command): void
+    public function __invoke(ConfirmStudentsImport $command): void
     {
         if ($command->students->isEmpty()) {
             return;

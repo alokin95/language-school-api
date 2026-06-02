@@ -78,7 +78,7 @@ readonly class XlsFileParser implements LessonParser
                 continue;
             }
 
-            yield $this->parseRow($data);
+            yield from $this->parseRow($data);
         }
     }
 

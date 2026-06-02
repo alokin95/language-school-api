@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Student\Infrastructure\Http\Controller;
 
-use App\Student\Application\Command\CreateStudent\CreateStudentHandler;
+use App\Shared\Application\Command\CommandBus;
 use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Infrastructure\Http\Request\CreateStudentRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,7 +16,7 @@ class CreateStudentController extends AbstractController
 {
     public function __construct(
         private readonly StudentIdGenerator $studentIdGenerator,
-        private readonly CreateStudentHandler $createStudentHandler,
+        private readonly CommandBus $commandBus,
     ) {
     }
 
@@ -25,7 +25,7 @@ class CreateStudentController extends AbstractController
     {
         $studentId = $this->studentIdGenerator->getNextId();
 
-        $this->createStudentHandler->handle($createStudentDto->toCommand($studentId));
+        $this->commandBus->dispatch($createStudentDto->toCommand($studentId));
 
         return $this->json(
             ['id' => $studentId->value],

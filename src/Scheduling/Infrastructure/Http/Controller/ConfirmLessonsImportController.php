@@ -6,7 +6,7 @@ namespace App\Scheduling\Infrastructure\Http\Controller;
 
 use App\Scheduling\Application\Command\ConfirmLessonsImport\ConfirmLessonImportCollection;
 use App\Scheduling\Application\Command\ConfirmLessonsImport\ConfirmLessonsImport;
-use App\Scheduling\Application\Command\ConfirmLessonsImport\ConfirmLessonsImportHandler;
+use App\Shared\Application\Command\CommandBus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedJsonResponse;
@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class ConfirmLessonsImportController extends AbstractController
 {
     public function __construct(
-        private readonly ConfirmLessonsImportHandler $handler,
+        private readonly CommandBus $commandBus,
     ) {
     }
 
@@ -25,7 +25,7 @@ class ConfirmLessonsImportController extends AbstractController
     {
         $command = new ConfirmLessonsImport($lessonCollection);
 
-        $this->handler->handle($command);
+        $this->commandBus->dispatch($command);
 
         return new StreamedJsonResponse([], 201);
     }

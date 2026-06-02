@@ -1,0 +1,33 @@
+framework:
+    messenger:
+        default_bus: messenger.command_bus
+
+        buses:
+            messenger.command_bus:
+                middleware:
+                    - App\Shared\Infrastructure\Command\Middleware\MessageQueueMiddleware
+
+        transports:
+            # https://symfony.com/doc/current/messenger.html#transport-configuration
+            # async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            # failed: 'doctrine://default?queue_name=failed'
+            student_sync: 'sync://'
+            student_async: 'doctrine://default?queue_name=student'
+
+            package_sync: 'sync://'
+            package_async: 'doctrine://default?queue_name=package'
+
+            scheduling_sync: 'sync://'
+            scheduling_async: 'doctrine://default?queue_name=scheduling'
+
+        routing:
+            # Route your messages to the transports
+            # 'App\Message\YourMessage': async
+
+# when@test:
+#    framework:
+#        messenger:
+#            transports:
+#                # replace with your transport name here (e.g., my_transport: 'in-memory://')
+#                # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
+#                async: 'in-memory://'

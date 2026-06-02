@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Package\Infrastructure\Http\Controller;
 
-use App\Package\Application\Command\CreatePackage\CreatePackageHandler;
 use App\Package\Domain\Repository\PackageIdGenerator;
 use App\Package\Infrastructure\Http\Request\CreatePackageRequest;
+use App\Shared\Application\Command\CommandBus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class CreatePackageController extends AbstractController
 {
     public function __construct(
-        private readonly CreatePackageHandler $commandHandler,
+        private readonly CommandBus $bus,
         private readonly PackageIdGenerator $idGenerator,
     ) {
     }
@@ -26,7 +26,7 @@ class CreatePackageController extends AbstractController
     {
         $id = $this->idGenerator->generateId();
 
-        $this->commandHandler->handle($request->toCommand($id->value));
+        $this->bus->dispatch($request->toCommand($id->value));
 
         return $this->json(
             ['id' => $id->value],

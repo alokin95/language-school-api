@@ -7,9 +7,9 @@ namespace App\Student\Infrastructure\Doctrine;
 use App\Shared\Domain\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentIdGenerator;
+use App\Student\Domain\Repository\Students;
 use App\Student\Domain\ValueObject\StudentId;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Ulid;
@@ -29,10 +29,7 @@ class DoctrineStudentRepository extends ServiceEntityRepository implements \App\
 
     // TODO This needs to be moved to the query page of the CQRS
 
-    /**
-     * @return Collection<int, Student>
-     */
-    public function searchBy(?Criteria $criteria = null): Collection
+    public function searchBy(?Criteria $criteria = null): Students
     {
         $qb = $this->createQueryBuilder('s');
 
@@ -40,7 +37,7 @@ class DoctrineStudentRepository extends ServiceEntityRepository implements \App\
             $this->doctrineSpecificationResolver->apply($qb, $criteria, 's');
         }
 
-        return $qb->getQuery()->getResult();
+        return new Students($qb->getQuery()->getResult());
     }
 
     public function getNextId(): StudentId

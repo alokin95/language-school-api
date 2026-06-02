@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Student\Application\Command\CreateStudent;
 
+use App\Shared\Application\Command\CommandHandlerInterface;
 use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\Repository\StudentRepository;
 use App\Student\Domain\Repository\UnitOfWork;
 
-readonly class CreateStudentHandler
+readonly class CreateStudentHandler implements CommandHandlerInterface
 {
     public function __construct(
         private StudentRepository $studentRepository,
@@ -18,7 +19,7 @@ readonly class CreateStudentHandler
     ) {
     }
 
-    public function handle(CreateStudent $createStudent): void
+    public function __invoke(CreateStudent $createStudent): void
     {
         $type = StudentType::tryFrom($createStudent->type)
             ?? throw new InvalidArgumentException('student.type_unknown', ['type' => $createStudent->type]);

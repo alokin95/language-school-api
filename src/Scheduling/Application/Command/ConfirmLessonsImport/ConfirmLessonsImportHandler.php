@@ -7,17 +7,18 @@ namespace App\Scheduling\Application\Command\ConfirmLessonsImport;
 use App\Scheduling\Domain\Entity\Lesson;
 use App\Scheduling\Domain\Repository\LessonRepository;
 use App\Scheduling\Domain\ValueObject\ParticipantId;
+use App\Shared\Application\Command\CommandHandlerInterface;
 use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\ValueObject\Money;
 
-readonly class ConfirmLessonsImportHandler
+readonly class ConfirmLessonsImportHandler implements CommandHandlerInterface
 {
     public function __construct(
         private LessonRepository $lessonRepository,
     ) {
     }
 
-    public function handle(ConfirmLessonsImport $importLessons): void
+    public function __invoke(ConfirmLessonsImport $importLessons): void
     {
         $createdLessons = [];
 

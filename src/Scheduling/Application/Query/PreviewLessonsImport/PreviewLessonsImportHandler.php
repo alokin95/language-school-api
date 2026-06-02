@@ -19,7 +19,7 @@ readonly class PreviewLessonsImportHandler
     ) {
     }
 
-    public function handle(PreviewLessonsImport $importLessons): Generator
+    public function __invoke(PreviewLessonsImport $importLessons): Generator
     {
         $bufferSize = 100;
         $lessonBuffer = [];
