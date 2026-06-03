@@ -15,7 +15,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
-use function sprintf;
+use function str_replace;
 
 #[AsEventListener(event: KernelEvents::EXCEPTION, priority: 10)]
 final readonly class ExceptionListener
@@ -40,7 +40,7 @@ final readonly class ExceptionListener
 
         $event->setResponse(new JsonResponse(
             [
-                'type'   => sprintf('/errors/%d', $statusCode),
+                'type'   => '/errors/' . str_replace(['.', '_'], ['/', '-'], $exception->translationKey),
                 'title'  => $title,
                 'status' => $statusCode,
                 'detail' => $this->translator->trans(

@@ -110,6 +110,19 @@ final class ExceptionListenerTest extends TestCase
         $this->assertArrayHasKey('detail', $body);
     }
 
+    public function testTypeUriDerivedFromTranslationKey(): void
+    {
+        $event = $this->makeEvent(new InvalidArgumentException('package.name_empty'));
+        $this->listener->onKernelException($event);
+        $body = json_decode($event->getResponse()->getContent(), true);
+        $this->assertSame('/errors/package/name-empty', $body['type']);
+
+        $event = $this->makeEvent(new DomainException('package.name_already_exists'));
+        $this->listener->onKernelException($event);
+        $body = json_decode($event->getResponse()->getContent(), true);
+        $this->assertSame('/errors/package/name-already-exists', $body['type']);
+    }
+
     private function makeEvent(\Throwable $exception): ExceptionEvent
     {
         $kernel = $this->createStub(HttpKernelInterface::class);
