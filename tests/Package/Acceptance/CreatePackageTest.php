@@ -180,7 +180,7 @@ class CreatePackageTest extends WebTestCase
         $this->assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $client->getResponse()->getStatusCode());
     }
 
-    public function testWeeklyFrequencyAbove7Returns500(): void
+    public function testWeeklyFrequencyAbove7Returns422(): void
     {
         $client = self::createClient();
 
@@ -198,11 +198,10 @@ class CreatePackageTest extends WebTestCase
             'notes' => null,
         ]), server: ['CONTENT_TYPE' => 'application/json']);
 
-        // Domain invariant violation — unhandled InvalidArgumentException → 500 until error handling is added.
-        $this->assertGreaterThanOrEqual(400, $client->getResponse()->getStatusCode());
+        $this->assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $client->getResponse()->getStatusCode());
     }
 
-    public function testDuplicateNameReturns500(): void
+    public function testDuplicateNameReturns409(): void
     {
         $client = self::createClient();
 
@@ -225,8 +224,7 @@ class CreatePackageTest extends WebTestCase
         $this->assertSame(Response::HTTP_CREATED, $client->getResponse()->getStatusCode());
 
         $client->request('POST', '/api/packages', content: $payload, server: $headers);
-        // UNIQUE constraint violation — unhandled → 500 until error handling is added.
-        $this->assertGreaterThanOrEqual(500, $client->getResponse()->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $client->getResponse()->getStatusCode());
     }
 
     public function testEmptyBodyReturns422(): void

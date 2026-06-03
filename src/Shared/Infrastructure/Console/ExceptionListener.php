@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Console;
 
-use App\Shared\Domain\Exception\DomainException;
+use App\Shared\Domain\Exception\DomainExceptionInterface;
 use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Shared\Domain\Exception\NotFoundException;
 use Symfony\Component\Console\Event\ConsoleErrorEvent;
@@ -24,10 +24,7 @@ final readonly class ExceptionListener
     {
         $exception = $event->getError();
 
-        if (!$exception instanceof InvalidArgumentException
-            && !$exception instanceof DomainException
-            && !$exception instanceof NotFoundException
-        ) {
+        if (!$exception instanceof DomainExceptionInterface) {
             return;
         }
 
@@ -41,8 +38,8 @@ final readonly class ExceptionListener
 
         $event->setExitCode(match (true) {
             $exception instanceof InvalidArgumentException => 2,
-            $exception instanceof NotFoundException => 3,
-            $exception instanceof DomainException => 4,
+            $exception instanceof NotFoundException        => 3,
+            default                                        => 4,
         });
     }
 }

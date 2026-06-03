@@ -1,5 +1,6 @@
 package:
     name_empty: 'Package name cannot be empty'
+    name_already_exists: 'A package named "{{ name }}" already exists'
     weekly_frequency_out_of_range: 'Weekly frequency must be between 1 and 7'
     number_of_lessons_invalid: 'Number of lessons must be at least 1'
     duration_in_days_invalid: 'Duration must be at least 1 day'

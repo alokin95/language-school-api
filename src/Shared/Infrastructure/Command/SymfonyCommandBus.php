@@ -12,14 +12,14 @@ use Symfony\Component\Messenger\MessageBusInterface;
 readonly class SymfonyCommandBus implements CommandBus
 {
     public function __construct(
-        private MessageBusInterface $bus,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
     public function dispatch(object $command): void
     {
         try {
-            $this->bus->dispatch($command);
+            $this->messageBus->dispatch($command);
         } catch (ExceptionInterface $e) {
             throw new CommandDispatchException($e->getMessage(), previous: $e);
         }

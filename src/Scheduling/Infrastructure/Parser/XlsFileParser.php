@@ -20,7 +20,6 @@ use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
 use Throwable;
 
-use function count;
 use function is_string;
 
 readonly class XlsFileParser implements LessonParser
@@ -78,7 +77,7 @@ readonly class XlsFileParser implements LessonParser
                 continue;
             }
 
-            yield from $this->parseRow($data);
+            yield $this->parseRow($data);
         }
     }
 
@@ -95,12 +94,8 @@ readonly class XlsFileParser implements LessonParser
         return strtolower($fileExtension) === 'xlsx' || strtolower($fileExtension) === 'xls';
     }
 
-    /**
-     * @param array<int, mixed> $data
-     *
-     * @return Generator<ParsedRowDto>
-     */
-    private function parseRow(array $data): Generator
+    /** @param array<int, mixed> $data */
+    private function parseRow(array $data): ParsedRowDto
     {
         $raw = $data;
 
@@ -113,10 +108,7 @@ readonly class XlsFileParser implements LessonParser
                 throw new InvalidArgumentException('Student name is required and cannot be blank.');
             }
 
-            $nameParts = explode(' ', $fullName);
-            if (count($nameParts) > 2) {
-                throw new InvalidArgumentException('Student name is invalid.');
-            }
+            $nameParts = explode(' ', trim($fullName), 2);
 
             if (!isset($data[2]) || !is_string($data[2]) || $data[2] === '') {
                 throw new InvalidArgumentException('Lesson status is missing.');
@@ -143,13 +135,13 @@ readonly class XlsFileParser implements LessonParser
                 amountPaid: (float) $amount,
             );
 
-            yield new ParsedRowDto(
+            return new ParsedRowDto(
                 isValid: true,
                 rawRow: $raw,
                 lesson: $lesson,
             );
         } catch (Throwable $e) {
-            yield new ParsedRowDto(
+            return new ParsedRowDto(
                 isValid: false,
                 rawRow: $raw,
                 errorMessage: $e->getMessage(),

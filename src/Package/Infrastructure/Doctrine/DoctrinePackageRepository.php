@@ -34,4 +34,9 @@ class DoctrinePackageRepository extends ServiceEntityRepository implements Packa
     {
         $this->entityManager->persist($package);
     }
+
+    public function existsByName(string $name): bool
+    {
+        return $this->count(['name' => $name]) > 0;
+    }
 }

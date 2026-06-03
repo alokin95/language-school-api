@@ -7,6 +7,7 @@ namespace App\Package\Application\Command\CreatePackage;
 use App\Package\Domain\Entity\Package;
 use App\Package\Domain\Enum\InstallmentUnit;
 use App\Package\Domain\Enum\PricingModel;
+use App\Package\Domain\Exception\PackageNameAlreadyExistsException;
 use App\Package\Domain\Repository\PackageRepository;
 use App\Package\Domain\Repository\UnitOfWork;
 use App\Package\Domain\ValueObject\InstallmentPlan;
@@ -25,6 +26,10 @@ readonly class CreatePackageHandler implements CommandHandlerInterface
 
     public function __invoke(CreatePackage $command): void
     {
+        if ($this->packageRepository->existsByName($command->name)) {
+            throw new PackageNameAlreadyExistsException($command->name);
+        }
+
         $package = Package::create(
             new PackageId($command->id),
             $command->name,

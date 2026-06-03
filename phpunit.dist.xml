@@ -18,8 +18,16 @@
     </php>
 
     <testsuites>
-        <testsuite name="Project Test Suite">
-            <directory>tests</directory>
+        <testsuite name="unit">
+            <directory>tests/Package/Domain</directory>
+            <directory>tests/Package/Application</directory>
+            <directory>tests/Student/Infrastructure/Parser</directory>
+            <directory>tests/Scheduling/Infrastructure/Parser</directory>
+            <directory>tests/Shared</directory>
+        </testsuite>
+        <testsuite name="acceptance">
+            <directory>tests/Package/Acceptance</directory>
+            <directory>tests/Package/Infrastructure/Doctrine</directory>
         </testsuite>
     </testsuites>
 

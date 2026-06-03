@@ -135,6 +135,53 @@ Full details in the BC-specific documents.
 
 ## Error handling
 
+### Domain exception hierarchy
+
+All domain exceptions implement `DomainExceptionInterface` (declared in `Shared\Domain\Exception`). The interface carries two readable properties: `translationKey` (dot-notation key into the `exceptions` translation catalogue) and `parameters` (interpolation values).
+
+Three base types cover the full error space:
+
+| Class | Extends (PHP built-in) | HTTP meaning |
+|-------|------------------------|--------------|
+| `DomainException` | `\DomainException` | Business rule violation → **409 Conflict** |
+| `InvalidArgumentException` | `\InvalidArgumentException` | Invalid input → **422 Unprocessable Entity** |
+| `NotFoundException` | `RuntimeException` | Aggregate not found → **404 Not Found** |
+
+Each Bounded Context subclasses the appropriate base. Example: `PackageNameAlreadyExistsException extends DomainException`.
+
+**Why not a shared base class?** Each exception preserves the semantically correct PHP built-in type. A `NotFoundException` (resource absent at runtime) is not a `\DomainException` (logic/invariant violation). The interface provides the common contract without forcing an artificial class hierarchy.
+
+### HTTP responses — Problem Details (RFC 7807)
+
+The `Http\ExceptionListener` in `Shared\Infrastructure` catches all `DomainExceptionInterface` exceptions — including ones wrapped inside framework exceptions — by traversing the `getPrevious()` chain. Non-domain exceptions are left unhandled and surface as 500 errors.
+
+Successful matching produces a response with `Content-Type: application/problem+json`:
+
+```json
+{
+  "type":   "/errors/422",
+  "title":  "Unprocessable Entity",
+  "status": 422,
+  "detail": "Package name cannot be empty"
+}
+```
+
+The `detail` field is the translated message from the `exceptions` catalogue.
+
+### Console errors
+
+The `Console\ExceptionListener` mirrors the same logic for CLI commands: it catches `DomainExceptionInterface`, writes a translated `<error>` line, and sets a process exit code (2 for invalid argument, 3 for not found, 4 for other domain errors).
+
+### Adding a new domain exception
+
+1. Subclass the appropriate base in the relevant BC's `Domain/Exception/` folder.
+2. Pass the translation key and optional parameters to `parent::__construct()`.
+3. Add the key to all three `translations/exceptions.{locale}.yaml` files.
+
+No changes to the listener are needed — it handles any `DomainExceptionInterface` automatically.
+
+### Infrastructure boundary rule
+
 Infrastructure adapters must never let framework-specific exceptions propagate to the Application or Domain layer. Wrap them in domain-agnostic exceptions defined in `Shared\Application` before they cross the boundary.
 
 ---

@@ -8,6 +8,7 @@ use App\Package\Application\Command\CreatePackage\CreatePackage;
 use App\Package\Application\Command\CreatePackage\CreatePackageHandler;
 use App\Package\Domain\Enum\InstallmentUnit;
 use App\Package\Domain\Enum\PricingModel;
+use App\Package\Domain\Exception\PackageNameAlreadyExistsException;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\Event\DomainEvent;
@@ -248,6 +249,28 @@ class CreatePackageCommandHandlerTest extends TestCase
                 notes: null,
             ));
         } catch (InvalidArgumentException) {
+        }
+
+        $this->assertFalse($this->unitOfWork->isCommitted());
+    }
+
+    public function testDuplicateNameThrows(): void
+    {
+        ($this->handler)($this->minimalCommand());
+
+        $this->expectException(PackageNameAlreadyExistsException::class);
+
+        ($this->handler)($this->minimalCommand());
+    }
+
+    public function testDuplicateNameDoesNotCommitUnitOfWork(): void
+    {
+        ($this->handler)($this->minimalCommand());
+        $this->unitOfWork->reset();
+
+        try {
+            ($this->handler)($this->minimalCommand());
+        } catch (PackageNameAlreadyExistsException) {
         }
 
         $this->assertFalse($this->unitOfWork->isCommitted());

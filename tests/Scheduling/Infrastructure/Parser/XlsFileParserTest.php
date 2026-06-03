@@ -31,12 +31,14 @@ class XlsFileParserTest extends TestCase
         self::assertCount(563, $rows);
 
         self::assertTrue($rows[0]->isValid);
-        self::assertSame('Nikolina Gagovic', $rows[0]->lesson->studentName);
+        self::assertSame('Nikolina', $rows[0]->lesson->firstName);
+        self::assertSame('Gagovic', $rows[0]->lesson->lastName);
         self::assertSame(Status::Completed, $rows[0]->lesson->status);
         self::assertSame(PaymentStatus::Paid, $rows[0]->lesson->paymentStatus);
 
         self::assertTrue($rows[2]->isValid);
-        self::assertSame('Mihailo Zunic', $rows[2]->lesson->studentName);
+        self::assertSame('Mihailo', $rows[2]->lesson->firstName);
+        self::assertSame('Zunic', $rows[2]->lesson->lastName);
         self::assertSame(strtolower(Status::Completed->value), strtolower($rows[2]->lesson->status->value));
         self::assertSame(PaymentStatus::Paid, $rows[2]->lesson->paymentStatus);
     }

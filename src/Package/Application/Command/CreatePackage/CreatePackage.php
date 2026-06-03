@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Package\Application\Command\CreatePackage;
 
-use App\Shared\Application\Command\AsyncCommand;
+use App\Shared\Application\Command\SyncCommand;
 
-readonly class CreatePackage implements AsyncCommand
+readonly class CreatePackage implements SyncCommand
 {
     public function __construct(
         public string $id,

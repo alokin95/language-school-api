@@ -1,5 +1,6 @@
 package:
     name_empty: 'Naziv paketa ne sme biti prazan'
+    name_already_exists: 'Paket sa nazivom "{{ name }}" već postoji'
     weekly_frequency_out_of_range: 'Nedeljna učestalost mora biti između 1 i 7'
     number_of_lessons_invalid: 'Broj lekcija mora biti najmanje 1'
     duration_in_days_invalid: 'Trajanje mora biti najmanje 1 dan'

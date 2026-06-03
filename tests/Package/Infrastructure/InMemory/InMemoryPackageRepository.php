@@ -18,6 +18,17 @@ class InMemoryPackageRepository implements PackageRepository
         $this->packages[(string) $package->packageId] = $package;
     }
 
+    public function existsByName(string $name): bool
+    {
+        foreach ($this->packages as $package) {
+            if ($package->name === $name) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function findById(PackageId $packageId): ?Package
     {
         return $this->packages[(string) $packageId] ?? null;
