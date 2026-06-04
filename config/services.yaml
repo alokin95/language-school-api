@@ -22,3 +22,5 @@ services:
     _instanceof:
         App\Shared\Application\Command\CommandHandlerInterface:
             tags: [messenger.message_handler]
+        App\Shared\Application\Query\QueryHandlerInterface:
+            tags: [messenger.message_handler]

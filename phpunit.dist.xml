@@ -23,6 +23,7 @@
             <directory>tests/Package/Application</directory>
             <directory>tests/Student/Infrastructure/Parser</directory>
             <directory>tests/Scheduling/Infrastructure/Parser</directory>
+            <directory>tests/Scheduling/Application</directory>
             <directory>tests/Shared</directory>
         </testsuite>
         <testsuite name="acceptance">

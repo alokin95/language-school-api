@@ -7,6 +7,7 @@ namespace App\Student\Infrastructure\Doctrine;
 use App\Scheduling\Application\Port\PreviewLessonImport\ParticipantResolver;
 use App\Scheduling\Application\Port\PreviewLessonImport\ResolvedParticipant;
 use App\Scheduling\Application\Port\PreviewLessonImport\ResolvedParticipantCollection;
+use App\Scheduling\Application\Port\PreviewLessonImport\UnresolvedParticipant;
 use App\Scheduling\Application\Port\PreviewLessonImport\UnresolvedParticipantCollection;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentRepository;
@@ -30,8 +31,8 @@ readonly class DoctrineStudentResolver implements ParticipantResolver
             return $resolvedParticipants;
         }
 
-        $firstNames = array_unique(array_map(fn (UnresolvedParticipantCollection $p) => $p->firstName, $unresolvedStudents));
-        $lastNames = array_unique(array_map(fn (UnresolvedParticipantCollection $p) => $p->lastName, $unresolvedStudents));
+        $firstNames = array_unique(array_map(fn (UnresolvedParticipant $p) => $p->firstName, $unresolvedStudents));
+        $lastNames = array_unique(array_map(fn (UnresolvedParticipant $p) => $p->lastName, $unresolvedStudents));
 
         $criteria = new StudentFirstNamesIn($firstNames)
             ->and(new StudentLastNamesIn($lastNames));

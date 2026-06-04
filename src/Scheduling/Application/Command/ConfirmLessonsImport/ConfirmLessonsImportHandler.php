@@ -43,7 +43,7 @@ readonly class ConfirmLessonsImportHandler implements CommandHandlerInterface
     private function createLesson(ConfirmLessonDto $lessonDto): Lesson
     {
         $lessonId = $this->lessonRepository->getNextId();
-        //        $participantId = $this->getParticipantIdFromFullName($lessonDto->firstName, $lessonDto->lastname);
+        $participantId = $this->getParticipantIdFromFullName($lessonDto->firstName, $lessonDto->lastname);
         $participantId = new ParticipantId('id');
 
         return Lesson::import(

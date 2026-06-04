@@ -47,6 +47,42 @@ Follows the shared Preview → Confirm pattern (see `BUSINESS-LOGIC.md`).
   - Unknown student → row carries `participantId: null`.
 - Response is streamed row by row — do not buffer the full file in memory.
 
+### Preview read model
+
+The handler yields `PreviewRowReadModel` — a flat DTO that is the public contract of this query. It does not expose any domain types (`Status` and `PaymentStatus` enums are serialized to their string values; `errorCode` is a string key, not a domain exception).
+
+| Field | Valid row | Invalid row |
+|-------|-----------|-------------|
+| `isValid` | `true` | `false` |
+| `errorCode` | `null` | key string (e.g. `parseErrorInvalidDate`) |
+| `date` | parsed date string | `null` if date failed, otherwise the parsed value |
+| `firstName` | parsed value | `null` if name failed, otherwise the parsed value |
+| `lastName` | parsed value | `null` if name failed, otherwise the parsed value |
+| `status` | enum string value | `null` if status failed or not yet reached |
+| `paymentStatus` | enum string value | `null` if payment failed or not yet reached |
+| `amountPaid` | float | `null` if amount failed or not yet reached |
+| `participantId` | UUID or `null` if student not found | always `null` |
+| `rawRow` | original cell values from the file | original cell values from the file |
+
+**Partial data on invalid rows:** The parser validates fields in order (date → name → status → payment → amount). Fields that were successfully parsed before the error are included in the read model even for invalid rows. The frontend uses this to pre-fill inline correction forms.
+
+**Error codes** are machine-readable translation keys consumed by the frontend (`sr.json` `Lessons` namespace). Do not use human-readable strings here.
+
+| `errorCode` | Trigger |
+|-------------|---------|
+| `parseErrorInvalidDate` | Column 1 is not a date |
+| `parseErrorStudentNameRequired` | Column 2 is blank |
+| `parseErrorMultipleStudentsInCell` | Column 2 contains `,`, `;`, or ` i ` |
+| `parseErrorLessonStatusMissing` | Column 3 is blank |
+| `parseErrorUnknownLessonStatus` | Column 3 is not `Održan` or `Neodržan` |
+| `parseErrorPaymentStatusMissing` | Column 4 is blank |
+| `parseErrorUnknownPaymentStatus` | Column 4 is not `Da` or `Ne` |
+| `parseErrorAmountNotNumeric` | Column 5 is not numeric |
+
+Invalid rows (`isValid: false`) are yielded immediately when encountered. Valid rows are buffered in batches of 100, resolved in a single bulk query, then yielded as enriched read models. **This means invalid rows may appear before their neighbouring valid rows in the output stream.** The administrator is expected to handle this ordering in the UI.
+
+`ParsedRowDto` is an internal artifact of the file parser — it never appears in the HTTP response. It uses the same flat field structure as `PreviewRowReadModel` but carries typed domain enums (`Status`, `PaymentStatus`) instead of their string representations.
+
 ### Confirm specifics
 
 - Input: enriched payload from Preview, possibly edited by the administrator.

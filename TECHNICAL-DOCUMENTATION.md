@@ -99,9 +99,34 @@ When Messenger raises an exception, the bus wraps it in a framework-agnostic exc
 
 ---
 
+## Transaction management
+
+All database writes for sync commands are wrapped automatically by `DoctrineTransactionalMiddleware` (`Shared\Infrastructure\Command\Middleware`). It runs on the CommandBus after `MessageQueueMiddleware` and only activates when a `ReceivedStamp` is present — meaning the command is actually being handled, not just routed.
+
+```
+DoctrineTransactionalMiddleware.handle():
+  if no ReceivedStamp → pass through (routing dispatch, not handling)
+  else:
+    em->beginTransaction()   → START TRANSACTION
+    stack->next()->handle()  → handler runs (repository->save() calls)
+    em->flush()              → Doctrine writes everything (SAVEPOINT pattern*)
+    em->commit()             → COMMIT
+    on exception → rollback + rethrow
+```
+
+`*` During `flush()`, Doctrine ORM internally calls `connection->beginTransaction()` again. Because an outer transaction is already open (depth > 0), Doctrine uses a savepoint (`SAVEPOINT DOCTRINE_N`) instead of a nested `START TRANSACTION`. This is expected behavior — the savepoint releases on flush success, and the outer `COMMIT` finalises everything. If the handler throws before `flush()`, the outer `rollback()` fires and all pending persists are discarded.
+
+**Command handlers must not flush or commit themselves.** Call `repository->save()` only — the middleware handles everything else.
+
+**Why an explicit outer transaction matters:** Without it, the SELECT (deduplication check) would run outside the transaction. Two concurrent imports could both see "no existing record" and both insert, producing duplicates. Wrapping SELECT + INSERTs in one transaction prevents this.
+
+Async commands processed by queue workers use Doctrine Messenger's own transaction management — the middleware correctly skips them (no `ReceivedStamp` on first dispatch).
+
+---
+
 ## Domain Events
 
-Aggregates record events internally. The handler or UnitOfWork flushes them after a successful commit. Events are serializable POPOs — no injected services, no closures.
+Aggregates record events internally. The handler calls `aggregate->fireEvents()` after `repository->save()` — the middleware flushes and commits. Events are serializable POPOs — no injected services, no closures.
 
 Side effects (notifications, projections, cross-context reactions) must always be triggered by Domain Events, never hardcoded inside command handlers.
 
@@ -216,3 +241,4 @@ Infrastructure adapters must never let framework-specific exceptions propagate t
 - Do not use null-safe operator (`?->`) on properties that are guaranteed to be non-null — it masks bugs.
 - Do not write comments that describe what the code does — only write comments explaining why, when it is non-obvious.
 - Do not use `new \DateTimeImmutable()` directly — inject the `Clock` port.
+- Do not call `em->flush()` or `em->commit()` inside command handlers — the `DoctrineTransactionalMiddleware` handles this automatically.

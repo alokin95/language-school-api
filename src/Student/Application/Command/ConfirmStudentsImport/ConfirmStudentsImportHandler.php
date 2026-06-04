@@ -9,7 +9,6 @@ use App\Shared\Domain\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Domain\Repository\StudentRepository;
-use App\Student\Domain\Repository\UnitOfWork;
 use App\Student\Domain\Specification\StudentFirstNameEquals;
 use App\Student\Domain\Specification\StudentLastNameEquals;
 
@@ -17,7 +16,6 @@ readonly class ConfirmStudentsImportHandler implements CommandHandlerInterface
 {
     public function __construct(
         private StudentRepository $studentRepository,
-        private UnitOfWork $unitOfWork,
         private StudentIdGenerator $studentIdGenerator,
     ) {
     }
@@ -33,8 +31,6 @@ readonly class ConfirmStudentsImportHandler implements CommandHandlerInterface
         $existingStudentsMap = $this->createExistingStudentsMap($queryForExistingStudents);
 
         $this->createNewStudentsFromImport($command->students, $existingStudentsMap);
-
-        $this->unitOfWork->commit();
     }
 
     private function buildQueryForExistingStudents(ConfirmStudentsImportCollection $students): ?Criteria

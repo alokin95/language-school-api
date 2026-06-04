@@ -9,7 +9,6 @@ use App\Package\Domain\Enum\InstallmentUnit;
 use App\Package\Domain\Enum\PricingModel;
 use App\Package\Domain\Exception\PackageNameAlreadyExistsException;
 use App\Package\Domain\Repository\PackageRepository;
-use App\Package\Domain\Repository\UnitOfWork;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Application\Command\CommandHandlerInterface;
@@ -20,7 +19,6 @@ readonly class CreatePackageHandler implements CommandHandlerInterface
 {
     public function __construct(
         private PackageRepository $packageRepository,
-        private UnitOfWork $unitOfWork,
     ) {
     }
 
@@ -43,8 +41,6 @@ readonly class CreatePackageHandler implements CommandHandlerInterface
         );
 
         $this->packageRepository->save($package);
-
-        $this->unitOfWork->commit();
 
         $package->fireEvents();
     }

@@ -76,11 +76,27 @@ There is no bulk-update mechanism for existing Contracts. To change billing term
 
 ---
 
+## HTTP error responses
+
+All domain errors follow RFC 7807 (`application/problem+json`). The `type` field is derived from the translation key:
+
+| Scenario | Status | `type` |
+|----------|--------|--------|
+| `name` empty | 422 | `/errors/package/name-empty` |
+| `weeklyFrequency` out of range | 422 | `/errors/package/weekly-frequency-out-of-range` |
+| `numberOfLessons` invalid | 422 | `/errors/package/number-of-lessons-invalid` |
+| `durationInDays` invalid | 422 | `/errors/package/duration-in-days-invalid` |
+| `numberOfLessons` exceeds `durationInDays` | 422 | `/errors/package/lessons-exceed-duration` |
+| Name already in use | 409 | `/errors/package/name-already-exists` |
+
+---
+
 ## Invariants
 
 1. `name` must not be empty.
-2. `weeklyFrequency` must be between 1 and 7 inclusive.
-3. `numberOfLessons`, when set, must be at least 1.
-4. `durationInDays`, when set, must be at least 1.
-5. `numberOfLessons` must not exceed `durationInDays` when both are set.
-6. Editing billing fields never propagates to existing Contracts — the snapshot is immutable.
+2. `name` must be unique across all package templates.
+3. `weeklyFrequency` must be between 1 and 7 inclusive.
+4. `numberOfLessons`, when set, must be at least 1.
+5. `durationInDays`, when set, must be at least 1.
+6. `numberOfLessons` must not exceed `durationInDays` when both are set.
+7. Editing billing fields never propagates to existing Contracts — the snapshot is immutable.

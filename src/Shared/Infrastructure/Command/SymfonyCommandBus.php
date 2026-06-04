@@ -11,11 +11,13 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 readonly class SymfonyCommandBus implements CommandBus
 {
-    public function __construct(
-        private MessageBusInterface $messageBus,
-    ) {
+    public function __construct(private MessageBusInterface $messageBus)
+    {
     }
 
+    /**
+     * @throws CommandDispatchException
+     */
     public function dispatch(object $command): void
     {
         try {

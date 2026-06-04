@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Infrastructure\Parser;
 
-use App\Scheduling\Application\Query\PreviewLessonsImport\LessonDto;
 use App\Scheduling\Application\Query\PreviewLessonsImport\LessonParser;
 use App\Scheduling\Application\Query\PreviewLessonsImport\ParsedRowDto;
 use App\Scheduling\Domain\Enum\PaymentStatus;
@@ -100,53 +99,61 @@ readonly class XlsFileParser implements LessonParser
         $raw = $data;
 
         try {
-            $date = $this->createDate($data[0]);
-            $raw[0] = $date->format('d-m-Y');
-
-            $fullName = $data[1] ?? '';
-            if ($fullName === '' || !is_string($fullName)) {
-                throw new InvalidArgumentException('Student name is required and cannot be blank.');
-            }
-
-            $nameParts = explode(' ', trim($fullName), 2);
-
-            if (!isset($data[2]) || !is_string($data[2]) || $data[2] === '') {
-                throw new InvalidArgumentException('Lesson status is missing.');
-            }
-
-            if (!isset($data[3]) || !is_string($data[3]) || $data[3] === '') {
-                throw new InvalidArgumentException('Payment status is missing.');
-            }
-
-            $status = $this->mapStatus($data[2]);
-            $paymentStatus = $this->mapPaymentStatus($data[3]);
-
-            $amount = $data[4] ?? 0;
-            if (!is_numeric($amount)) {
-                throw new InvalidArgumentException('Amount paid must be numeric.');
-            }
-
-            $lesson = new LessonDto(
-                date: $date->format('d-m-Y'),
-                firstName: $nameParts[0],
-                lastName: $nameParts[1] ?? '',
-                status: $status,
-                paymentStatus: $paymentStatus,
-                amountPaid: (float) $amount,
-            );
-
-            return new ParsedRowDto(
-                isValid: true,
-                rawRow: $raw,
-                lesson: $lesson,
-            );
-        } catch (Throwable $e) {
-            return new ParsedRowDto(
-                isValid: false,
-                rawRow: $raw,
-                errorMessage: $e->getMessage(),
-            );
+            $parsedDate = $this->createDate($data[0]);
+            $raw[0] = $parsedDate->format('d-m-Y');
+        } catch (InvalidArgumentException) {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorInvalidDate');
         }
+
+        $date = $raw[0];
+
+        $fullName = $data[1] ?? '';
+        if ($fullName === '' || !is_string($fullName)) {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorStudentNameRequired', date: $date);
+        }
+        if (str_contains($fullName, ',') || str_contains($fullName, ';') || preg_match('/\bi\b/u', $fullName)) {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorMultipleStudentsInCell', date: $date);
+        }
+
+        $nameParts = explode(' ', trim($fullName), 2);
+        $firstName = $nameParts[0];
+        $lastName = $nameParts[1] ?? '';
+
+        if (!isset($data[2]) || !is_string($data[2]) || $data[2] === '') {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorLessonStatusMissing', date: $date, firstName: $firstName, lastName: $lastName);
+        }
+
+        try {
+            $status = $this->mapStatus($data[2]);
+        } catch (InvalidArgumentException) {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorUnknownLessonStatus', date: $date, firstName: $firstName, lastName: $lastName);
+        }
+
+        if (!isset($data[3]) || !is_string($data[3]) || $data[3] === '') {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorPaymentStatusMissing', date: $date, firstName: $firstName, lastName: $lastName, status: $status);
+        }
+
+        try {
+            $paymentStatus = $this->mapPaymentStatus($data[3]);
+        } catch (InvalidArgumentException) {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorUnknownPaymentStatus', date: $date, firstName: $firstName, lastName: $lastName, status: $status);
+        }
+
+        $amount = $data[4] ?? 0;
+        if (!is_numeric($amount)) {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorAmountNotNumeric', date: $date, firstName: $firstName, lastName: $lastName, status: $status, paymentStatus: $paymentStatus);
+        }
+
+        return new ParsedRowDto(
+            isValid: true,
+            rawRow: $raw,
+            date: $date,
+            firstName: $firstName,
+            lastName: $lastName,
+            status: $status,
+            paymentStatus: $paymentStatus,
+            amountPaid: (float) $amount,
+        );
     }
 
     private function mapStatus(string $param): Status
@@ -154,7 +161,7 @@ readonly class XlsFileParser implements LessonParser
         return match ($param) {
             'Održan' => Status::Completed,
             'Neodržan' => Status::Cancelled,
-            default => throw new InvalidArgumentException("Unknown status: $param"),
+            default => throw new InvalidArgumentException('parseErrorUnknownLessonStatus'),
         };
     }
 
@@ -163,7 +170,7 @@ readonly class XlsFileParser implements LessonParser
         return match ($param) {
             'Da' => PaymentStatus::Paid,
             'Ne' => PaymentStatus::Unpaid,
-            default => throw new InvalidArgumentException("Unknown status: $param"),
+            default => throw new InvalidArgumentException('parseErrorUnknownPaymentStatus'),
         };
     }
 
@@ -177,6 +184,6 @@ readonly class XlsFileParser implements LessonParser
             return $this->clock->create($date);
         }
 
-        throw new InvalidArgumentException('Missing or invalid date/time in column 1.');
+        throw new InvalidArgumentException('parseErrorInvalidDate');
     }
 }

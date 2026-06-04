@@ -14,7 +14,6 @@ use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Tests\Package\Infrastructure\InMemory\InMemoryPackageRepository;
 use App\Tests\Shared\Infrastructure\Clock\FixedClock;
-use App\Tests\Shared\Infrastructure\InMemory\InMemoryUnitOfWork;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -23,18 +22,13 @@ class CreatePackageCommandHandlerTest extends TestCase
     private const FIXED_ID = '01JK3S6V5Z8S9P3Q1B4R7T9W2Y';
 
     private InMemoryPackageRepository $repository;
-    private InMemoryUnitOfWork $unitOfWork;
     private CreatePackageHandler $handler;
 
     protected function setUp(): void
     {
         $this->repository = new InMemoryPackageRepository();
-        $this->unitOfWork = new InMemoryUnitOfWork();
         DomainEvent::setClock(new FixedClock());
-        $this->handler = new CreatePackageHandler(
-            $this->repository,
-            $this->unitOfWork,
-        );
+        $this->handler = new CreatePackageHandler($this->repository);
     }
 
     public function testCreatesPackageWithFlatRateAndInstallment(): void
@@ -165,13 +159,6 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->assertNull($package->installmentPlan);
     }
 
-    public function testUnitOfWorkIsCommitted(): void
-    {
-        ($this->handler)($this->minimalCommand());
-
-        $this->assertTrue($this->unitOfWork->isCommitted());
-    }
-
     public function testPackageIsSavedToRepository(): void
     {
         ($this->handler)($this->minimalCommand());
@@ -231,29 +218,6 @@ class CreatePackageCommandHandlerTest extends TestCase
         ));
     }
 
-    public function testFailedCreationDoesNotCommitUnitOfWork(): void
-    {
-        try {
-            ($this->handler)(new CreatePackage(
-                id: self::FIXED_ID,
-                name: 'Bad frequency',
-                pricingModel: PricingModel::FlatRate->value,
-                priceAmount: 10000,
-                priceCurrency: Currency::RSD->value,
-                weeklyFrequency: 9,
-                numberOfLessons: null,
-                durationInDays: null,
-                installmentEveryN: null,
-                installmentUnit: null,
-                installmentAmount: null,
-                notes: null,
-            ));
-        } catch (InvalidArgumentException) {
-        }
-
-        $this->assertFalse($this->unitOfWork->isCommitted());
-    }
-
     public function testDuplicateNameThrows(): void
     {
         ($this->handler)($this->minimalCommand());
@@ -261,19 +225,6 @@ class CreatePackageCommandHandlerTest extends TestCase
         $this->expectException(PackageNameAlreadyExistsException::class);
 
         ($this->handler)($this->minimalCommand());
-    }
-
-    public function testDuplicateNameDoesNotCommitUnitOfWork(): void
-    {
-        ($this->handler)($this->minimalCommand());
-        $this->unitOfWork->reset();
-
-        try {
-            ($this->handler)($this->minimalCommand());
-        } catch (PackageNameAlreadyExistsException) {
-        }
-
-        $this->assertFalse($this->unitOfWork->isCommitted());
     }
 
     private function minimalCommand(): CreatePackage

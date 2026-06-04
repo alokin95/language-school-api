@@ -9,13 +9,11 @@ use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\Repository\StudentRepository;
-use App\Student\Domain\Repository\UnitOfWork;
 
 readonly class CreateStudentHandler implements CommandHandlerInterface
 {
     public function __construct(
         private StudentRepository $studentRepository,
-        private UnitOfWork $unitOfWork,
     ) {
     }
 
@@ -35,8 +33,6 @@ readonly class CreateStudentHandler implements CommandHandlerInterface
         );
 
         $this->studentRepository->save($student);
-
-        $this->unitOfWork->commit();
 
         $student->fireEvents();
     }

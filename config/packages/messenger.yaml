@@ -6,6 +6,7 @@ framework:
             messenger.command_bus:
                 middleware:
                     - App\Shared\Infrastructure\Command\Middleware\MessageQueueMiddleware
+                    - App\Shared\Infrastructure\Command\Middleware\DoctrineTransactionalMiddleware
 
         transports:
             # https://symfony.com/doc/current/messenger.html#transport-configuration

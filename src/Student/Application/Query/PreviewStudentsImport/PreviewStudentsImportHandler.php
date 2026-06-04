@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Student\Application\Query\PreviewStudentsImport;
 
+use App\Shared\Application\Query\QueryHandlerInterface;
 use Generator;
 
 use function count;
 
-readonly class PreviewStudentsImportHandler
+readonly class PreviewStudentsImportHandler implements QueryHandlerInterface
 {
     public function __construct(
         private StudentParser $studentParser,

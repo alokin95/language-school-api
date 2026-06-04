@@ -13,8 +13,9 @@ class SymfonyQueryBus implements QueryBus
 {
     use HandleTrait;
 
-    public function __construct(private readonly MessageBusInterface $bus)
+    public function __construct(MessageBusInterface $messageBus)
     {
+        $this->messageBus = $messageBus;
     }
 
     public function query(Query $query): mixed
