@@ -24,7 +24,7 @@ readonly class ReadModelParticipantResolver implements ParticipantResolver
      */
     public function bulkResolveByName(UnresolvedParticipantCollection $unresolvedParticipantCollection): ResolvedParticipantCollection
     {
-        $resolvedParticipants = new ResolvedParticipantCollection();
+        $resolvedParticipants = ResolvedParticipantCollection::create();
         $unresolvedStudents = $unresolvedParticipantCollection->all();
 
         if (empty($unresolvedStudents)) {
@@ -53,7 +53,7 @@ readonly class ReadModelParticipantResolver implements ParticipantResolver
                 continue;
             }
 
-            $resolvedParticipants->add(new ResolvedParticipant(
+            $resolvedParticipants = $resolvedParticipants->add(new ResolvedParticipant(
                 $unresolved->firstName,
                 $unresolved->lastName,
                 $lookup[$key]['id'],

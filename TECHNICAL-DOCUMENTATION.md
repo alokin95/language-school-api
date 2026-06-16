@@ -214,6 +214,8 @@ Infrastructure adapters must never let framework-specific exceptions propagate t
 - Never put business logic in controllers, request objects, or DTOs.
 - Never use `mixed` or untyped parameters.
 - Never use `new \DateTimeImmutable()` directly — inject the `Clock` port.
+- Never inject a concrete infrastructure class when a port interface exists — inject the port (`Clock`, not `SystemClock`).
+- Never put infrastructure concerns (file extension routing, protocol detection) on application-layer port interfaces.
 - Never call `em->flush()` or `em->commit()` inside a command handler.
 - Never call domain repository interfaces from query handlers — use read model tables.
 - Never hardcode side effects in command handlers — use domain events.

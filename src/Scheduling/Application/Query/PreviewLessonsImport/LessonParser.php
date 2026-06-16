@@ -12,6 +12,4 @@ interface LessonParser
      * @return Generator<ParsedRowDto>
      */
     public function parse(string $file): Generator;
-
-    public function supports(string $fileExtension): bool;
 }

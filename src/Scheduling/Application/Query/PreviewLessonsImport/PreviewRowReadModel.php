@@ -34,7 +34,7 @@ final readonly class PreviewRowReadModel
             status: $row->status?->value,
             paymentStatus: $row->paymentStatus?->value,
             amountPaid: $row->amountPaid,
-            participantId: $row->isValid ? $resolved?->uuid : null,
+            participantId: $row->isValid ? $resolved?->id : null,
             errorCode: $row->errorCode,
         );
     }

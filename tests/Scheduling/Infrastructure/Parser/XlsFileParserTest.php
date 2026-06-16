@@ -43,12 +43,4 @@ class XlsFileParserTest extends TestCase
         self::assertSame(PaymentStatus::Paid, $rows[2]->paymentStatus);
     }
 
-    public function testItSupportsXlsxExtension(): void
-    {
-        $this->assertTrue($this->parser->supports('xlsx'));
-        $this->assertTrue($this->parser->supports('XLSX'));
-
-        $this->assertTrue($this->parser->supports('xls'));
-        $this->assertFalse($this->parser->supports('csv'));
-    }
 }

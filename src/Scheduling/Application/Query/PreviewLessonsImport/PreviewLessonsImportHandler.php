@@ -26,7 +26,7 @@ readonly class PreviewLessonsImportHandler implements QueryHandlerInterface
     {
         $bufferSize = 100;
         $lessonBuffer = [];
-        $unresolvedParticipants = new UnresolvedParticipantCollection();
+        $unresolvedParticipants = UnresolvedParticipantCollection::create();
 
         foreach ($this->lessonParser->parse($importLessons->file) as $row) {
             if (!$row->isValid) {
@@ -35,12 +35,14 @@ readonly class PreviewLessonsImportHandler implements QueryHandlerInterface
             }
 
             $lessonBuffer[] = $row;
-            $unresolvedParticipants->add(
+            $unresolvedParticipants = $unresolvedParticipants->add(
                 new UnresolvedParticipant($row->firstName, $row->lastName),
             );
 
             if (count($lessonBuffer) >= $bufferSize) {
                 yield from $this->resolveAndFlush($lessonBuffer, $unresolvedParticipants);
+                $lessonBuffer = [];
+                $unresolvedParticipants = UnresolvedParticipantCollection::create();
             }
         }
 
@@ -49,7 +51,7 @@ readonly class PreviewLessonsImportHandler implements QueryHandlerInterface
         }
     }
 
-    private function resolveAndFlush(array &$lessonBuffer, UnresolvedParticipantCollection &$unresolvedParticipants): Generator
+    private function resolveAndFlush(array $lessonBuffer, UnresolvedParticipantCollection $unresolvedParticipants): Generator
     {
         $resolved = $this->studentResolver->bulkResolveByName($unresolvedParticipants);
         $resolvedByName = $this->indexByName($resolved);
@@ -58,9 +60,6 @@ readonly class PreviewLessonsImportHandler implements QueryHandlerInterface
             $key = $row->firstName . '|' . $row->lastName;
             yield PreviewRowReadModel::fromParsedRow($row, $resolvedByName[$key] ?? null);
         }
-
-        $lessonBuffer = [];
-        $unresolvedParticipants = new UnresolvedParticipantCollection();
     }
 
     /** @return array<string, ResolvedParticipant> */

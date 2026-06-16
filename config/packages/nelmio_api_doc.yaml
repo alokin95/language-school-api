@@ -51,24 +51,60 @@ nelmio_api_doc:
                         alreadyExists:
                             type: boolean
                             description: "Flags whether a student with this exact first and last name already exists in the database."
-                LessonDto:
+                PreviewLessonRow:
                     type: object
                     properties:
+                        isValid:
+                            type: boolean
+                            description: 'True if the row passed all validation rules and was successfully parsed.'
+                        errorCode:
+                            type: string
+                            nullable: true
+                            description: 'Machine-readable error code when isValid is false. Null when isValid is true.'
+                            enum:
+                                - parseErrorInvalidDate
+                                - parseErrorStudentNameRequired
+                                - parseErrorLastNameRequired
+                                - parseErrorMultipleStudentsInCell
+                                - parseErrorLessonStatusMissing
+                                - parseErrorUnknownLessonStatus
+                                - parseErrorPaymentStatusMissing
+                                - parseErrorUnknownPaymentStatus
+                                - parseErrorAmountNotNumeric
+                        rawRow:
+                            type: array
+                            description: 'Original cell values from the Excel row before validation.'
+                            items:
+                                type: string
                         date:
                             type: string
-                            example: "2023-10-10"
-                        studentName:
+                            nullable: true
+                            example: '15-01-2024'
+                        firstName:
                             type: string
-                            example: "John Doe"
+                            nullable: true
+                            example: 'Ana'
+                        lastName:
+                            type: string
+                            nullable: true
+                            example: 'Petrović'
                         status:
                             type: string
-                            enum: ["completed", "cancelled"]
+                            nullable: true
+                            enum: [completed, cancelled]
                         paymentStatus:
                             type: string
-                            enum: ["paid", "unpaid"]
+                            nullable: true
+                            enum: [paid, unpaid]
                         amountPaid:
                             type: number
-                            example: 1500
+                            nullable: true
+                            example: 2500
+                        participantId:
+                            type: string
+                            nullable: true
+                            description: 'Student ID if the name was resolved against the student read model. Null if unresolved.'
+                            example: '01957a1e-e9e1-7b3d-9c3f-1a2b3c4d5e6f'
         paths:
             /api/students:
                 post:
@@ -165,7 +201,11 @@ nelmio_api_doc:
                 post:
                     tags: ['Lessons Import']
                     summary: 'Preview a lesson import file'
-                    description: 'Accepts a multipart/form-data request containing an .xlsx file and returns an array of parsed ConfirmLessonDto models. Does NOT save changes.'
+                    description: |
+                        Accepts an XLSX file and returns a streamed array of parsed rows. Each row is either
+                        valid (all fields parsed successfully, participantId resolved if student exists) or
+                        invalid (errorCode set, all domain fields null). Invalid rows are not discarded —
+                        they appear in the response so the user can see which rows will be skipped.
                     requestBody:
                         required: true
                         content:
@@ -180,7 +220,7 @@ nelmio_api_doc:
                                             format: binary
                     responses:
                         '200':
-                            description: 'Successfully parsed the file and extracted valid and invalid lessons'
+                            description: 'Successfully parsed the file. Response contains both valid and invalid rows.'
                             content:
                                 application/json:
                                     schema:
@@ -188,44 +228,10 @@ nelmio_api_doc:
                                         properties:
                                             data:
                                                 type: array
-                                                description: 'A streamed array containing both successfully parsed rows and rows that failed validation.'
-                                                example:
-                                                    - isValid: true
-                                                      errorMessage: null
-                                                      rawRow: ["2023-10-10", "John Doe", "Održan", "Da", "1500"]
-                                                      lesson:
-                                                          date: "2023-10-10"
-                                                          studentName: "John Doe"
-                                                          status: "completed"
-                                                          paymentStatus: "paid"
-                                                          amountPaid: 1500
-                                                    - isValid: false
-                                                      errorMessage: "Student name is required and cannot be blank."
-                                                      rawRow: ["2023-10-10", "", "Održan", "Da", "1500"]
-                                                      lesson: null
                                                 items:
-                                                    type: object
-                                                    properties:
-                                                        isValid:
-                                                            type: boolean
-                                                            description: 'True if the row passed domain validation and was successfully mapped to a ConfirmLessonDto.'
-                                                        errorMessage:
-                                                            type: string
-                                                            nullable: true
-                                                            description: 'Contains the exact validation error message if isValid is false. Null if row is perfectly valid.'
-                                                        rawRow:
-                                                            type: array
-                                                            description: 'The raw, original values retrieved directly from the Excel row before validation.'
-                                                            items:
-                                                                type: string
-                                                        lesson:
-                                                            description: 'The perfectly mapped Lesson Object. Populated ONLY if isValid is true.'
-                                                            allOf:
-                                                                - $ref: '#/components/schemas/ConfirmLessonDto'
-                                                            nullable: true
+                                                    $ref: '#/components/schemas/PreviewLessonRow'
                         '400':
-                            description: 'Invalid input'
+                            description: 'File is missing or not an XLSX'
     areas: # to filter documented areas
         path_patterns:
             - ^/api(?!/doc$) # Accepts routes under /api except /api/doc
-

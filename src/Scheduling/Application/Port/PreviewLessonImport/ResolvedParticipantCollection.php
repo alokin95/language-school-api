@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Application\Port\PreviewLessonImport;
 
-class ResolvedParticipantCollection
+readonly class ResolvedParticipantCollection
 {
-    /** @var ResolvedParticipant[] */
-    private array $items = [];
-
-    public function add(ResolvedParticipant $resolvedParticipant): void
+    /** @param ResolvedParticipant[] $items */
+    public function __construct(private array $items = [])
     {
-        $this->items[] = $resolvedParticipant;
     }
 
-    /**
-     * @return ResolvedParticipant[]
-     */
+    public static function create(): self
+    {
+        return new self();
+    }
+
+    public function add(ResolvedParticipant $item): self
+    {
+        return new self([...$this->items, $item]);
+    }
+
+    /** @return ResolvedParticipant[] */
     public function all(): array
     {
         return $this->items;

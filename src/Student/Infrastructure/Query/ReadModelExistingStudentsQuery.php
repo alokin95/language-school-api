@@ -9,8 +9,8 @@ use App\Student\Application\Query\PreviewStudentsImport\ExistingStudentsQuery;
 use App\Student\Application\Query\PreviewStudentsImport\StudentCollection;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-
 use Doctrine\DBAL\Exception;
+
 use function count;
 
 readonly class ReadModelExistingStudentsQuery implements ExistingStudentsQuery

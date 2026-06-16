@@ -94,6 +94,15 @@ class XlsFileParserValidationTest extends TestCase
         self::assertSame('parseErrorStudentNameRequired', $row->errorCode);
     }
 
+    public function testSingleWordNameWithNoLastNameIsInvalid(): void
+    {
+        $this->writeXlsx(['2024-01-15', 'Nikola', 'Održan', 'Da', 3000]);
+        $row = $this->parseFirstRow();
+
+        self::assertFalse($row->isValid);
+        self::assertSame('parseErrorLastNameRequired', $row->errorCode);
+    }
+
     public function testMissingLessonStatusIsInvalid(): void
     {
         $this->writeXlsx(['2024-01-15', 'Ana Petrovic', '', 'Da', 3000]);

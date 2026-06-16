@@ -72,6 +72,7 @@ The handler yields `PreviewRowReadModel` — a flat DTO that is the public contr
 |-------------|---------|
 | `parseErrorInvalidDate` | Column 1 is not a date |
 | `parseErrorStudentNameRequired` | Column 2 is blank |
+| `parseErrorLastNameRequired` | Column 2 contains only one word (no last name) |
 | `parseErrorMultipleStudentsInCell` | Column 2 contains `,`, `;`, or ` i ` |
 | `parseErrorLessonStatusMissing` | Column 3 is blank |
 | `parseErrorUnknownLessonStatus` | Column 3 is not `Održan` or `Neodržan` |

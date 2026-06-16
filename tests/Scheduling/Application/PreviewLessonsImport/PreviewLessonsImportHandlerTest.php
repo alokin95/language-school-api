@@ -148,9 +148,9 @@ final class PreviewLessonsImportHandlerTest extends TestCase
 
     private function resolverReturning(ResolvedParticipant ...$resolved): ParticipantResolver
     {
-        $collection = new ResolvedParticipantCollection();
+        $collection = ResolvedParticipantCollection::create();
         foreach ($resolved as $participant) {
-            $collection->add($participant);
+            $collection = $collection->add($participant);
         }
 
         $stub = $this->createStub(ParticipantResolver::class);

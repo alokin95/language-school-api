@@ -8,7 +8,7 @@ use App\Scheduling\Application\Query\PreviewLessonsImport\LessonParser;
 use App\Scheduling\Application\Query\PreviewLessonsImport\ParsedRowDto;
 use App\Scheduling\Domain\Enum\PaymentStatus;
 use App\Scheduling\Domain\Enum\Status;
-use App\Shared\Infrastructure\SystemClock;
+use App\Shared\Domain\Clock;
 use DateTimeImmutable;
 use Exception;
 use Generator;
@@ -22,7 +22,7 @@ use function is_string;
 
 readonly class XlsFileParser implements LessonParser
 {
-    public function __construct(private SystemClock $clock)
+    public function __construct(private Clock $clock)
     {
     }
 
@@ -87,11 +87,6 @@ readonly class XlsFileParser implements LessonParser
         return empty(array_filter($data, fn ($value) => $value !== null && $value !== ''));
     }
 
-    public function supports(string $fileExtension): bool
-    {
-        return strtolower($fileExtension) === 'xlsx' || strtolower($fileExtension) === 'xls';
-    }
-
     /** @param array<int, mixed> $data */
     private function parseRow(array $data): ParsedRowDto
     {
@@ -117,6 +112,10 @@ readonly class XlsFileParser implements LessonParser
         $nameParts = explode(' ', trim($fullName), 2);
         $firstName = $nameParts[0];
         $lastName = $nameParts[1] ?? '';
+
+        if ($lastName === '') {
+            return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorLastNameRequired', date: $date);
+        }
 
         if (!isset($data[2]) || !is_string($data[2]) || $data[2] === '') {
             return new ParsedRowDto(isValid: false, rawRow: $raw, errorCode: 'parseErrorLessonStatusMissing', date: $date, firstName: $firstName, lastName: $lastName);
