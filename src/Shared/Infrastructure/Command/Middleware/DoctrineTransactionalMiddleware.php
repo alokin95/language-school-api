@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Command\Middleware;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
 use Symfony\Component\Messenger\Middleware\StackInterface;
-use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Throwable;
 
 readonly class DoctrineTransactionalMiddleware implements MiddlewareInterface
 {
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private Connection $connection,
+    ) {
     }
 
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
     {
-        if (!$envelope->last(ReceivedStamp::class)) {
+        if ($this->connection->isTransactionActive()) {
             return $stack->next()->handle($envelope, $stack);
         }
 

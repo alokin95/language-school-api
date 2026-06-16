@@ -9,7 +9,7 @@ use App\Shared\Domain\Specification\Enum\ComparisonOperator;
 
 readonly class StudentLastNameEquals extends FieldCriteria
 {
-    public function __construct(string $value)
+    public function __construct(?string $value)
     {
         parent::__construct(ComparisonOperator::Equals, 'lastName', $value);
     }

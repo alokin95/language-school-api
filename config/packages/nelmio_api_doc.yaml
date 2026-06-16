@@ -2,7 +2,7 @@ nelmio_api_doc:
     documentation:
         info:
             title: Parliamo Dashboard API
-            description: Parliamo Platform API documentation
+            description: Admin API for the Parliamo language school platform.
             version: 1.0.0
         components:
             schemas:
@@ -28,88 +28,69 @@ nelmio_api_doc:
                             type: string
                             nullable: true
                             example: '+381641234567'
-                StudentResponse:
+                CreatePackageRequest:
+                    type: object
+                    required: [name, pricingModel, priceAmount, priceCurrency, weeklyFrequency]
+                    properties:
+                        name:
+                            type: string
+                            example: 'Italian A1 — 20 lessons'
+                        pricingModel:
+                            type: string
+                            enum: [flat-rate, per-lesson]
+                            example: 'flat-rate'
+                        priceAmount:
+                            type: integer
+                            description: 'Price in smallest currency unit (cents/para)'
+                            example: 18000
+                        priceCurrency:
+                            type: string
+                            enum: [RSD, EUR]
+                            example: 'RSD'
+                        weeklyFrequency:
+                            type: integer
+                            minimum: 1
+                            maximum: 7
+                            example: 2
+                        numberOfLessons:
+                            type: integer
+                            nullable: true
+                            description: 'Lesson cap. null = no cap.'
+                            example: 20
+                        durationInDays:
+                            type: integer
+                            nullable: true
+                            description: 'Hard expiry in days from start. null = no deadline.'
+                            example: 90
+                        installmentEveryN:
+                            type: integer
+                            nullable: true
+                            example: 4
+                        installmentUnit:
+                            type: string
+                            nullable: true
+                            enum: [lessons, days]
+                            example: 'lessons'
+                        installmentAmount:
+                            type: integer
+                            nullable: true
+                            description: 'Amount per installment in smallest currency unit.'
+                            example: 4500
+                        notes:
+                            type: string
+                            nullable: true
+                            example: 'For beginners. Group of max 4.'
+                IdResponse:
                     type: object
                     properties:
                         id:
                             type: string
                             example: '01957a1e-e9e1-7b3d-9c3f-1a2b3c4d5e6f'
-                StudentDto:
-                    type: object
-                    properties:
-                        firstName:
-                            type: string
-                        lastName:
-                            type: string
-                EnrichedStudentPreviewDto:
-                    type: object
-                    properties:
-                        firstName:
-                            type: string
-                        lastName:
-                            type: string
-                        alreadyExists:
-                            type: boolean
-                            description: "Flags whether a student with this exact first and last name already exists in the database."
-                PreviewLessonRow:
-                    type: object
-                    properties:
-                        isValid:
-                            type: boolean
-                            description: 'True if the row passed all validation rules and was successfully parsed.'
-                        errorCode:
-                            type: string
-                            nullable: true
-                            description: 'Machine-readable error code when isValid is false. Null when isValid is true.'
-                            enum:
-                                - parseErrorInvalidDate
-                                - parseErrorStudentNameRequired
-                                - parseErrorLastNameRequired
-                                - parseErrorMultipleStudentsInCell
-                                - parseErrorLessonStatusMissing
-                                - parseErrorUnknownLessonStatus
-                                - parseErrorPaymentStatusMissing
-                                - parseErrorUnknownPaymentStatus
-                                - parseErrorAmountNotNumeric
-                        rawRow:
-                            type: array
-                            description: 'Original cell values from the Excel row before validation.'
-                            items:
-                                type: string
-                        date:
-                            type: string
-                            nullable: true
-                            example: '15-01-2024'
-                        firstName:
-                            type: string
-                            nullable: true
-                            example: 'Ana'
-                        lastName:
-                            type: string
-                            nullable: true
-                            example: 'Petrović'
-                        status:
-                            type: string
-                            nullable: true
-                            enum: [completed, cancelled]
-                        paymentStatus:
-                            type: string
-                            nullable: true
-                            enum: [paid, unpaid]
-                        amountPaid:
-                            type: number
-                            nullable: true
-                            example: 2500
-                        participantId:
-                            type: string
-                            nullable: true
-                            description: 'Student ID if the name was resolved against the student read model. Null if unresolved.'
-                            example: '01957a1e-e9e1-7b3d-9c3f-1a2b3c4d5e6f'
         paths:
             /api/students:
                 post:
-                    tags: ['Students']
-                    summary: 'Create a student'
+                    tags: [Students]
+                    summary: Create a student
                     requestBody:
                         required: true
                         content:
@@ -118,23 +99,23 @@ nelmio_api_doc:
                                     $ref: '#/components/schemas/CreateStudentRequest'
                     responses:
                         '201':
-                            description: 'Student created'
+                            description: Student created
                             headers:
                                 Location:
-                                    description: 'URL of the created student'
+                                    description: URL of the created student resource
                                     schema:
                                         type: string
                                         example: '/api/students/01957a1e-e9e1-7b3d-9c3f-1a2b3c4d5e6f'
                             content:
                                 application/json:
                                     schema:
-                                        $ref: '#/components/schemas/StudentResponse'
-                        '400':
-                            description: 'Validation error'
+                                        $ref: '#/components/schemas/IdResponse'
+                        '422':
+                            description: Validation error — missing or invalid fields
             /api/students/{id}:
                 get:
-                    tags: ['Students']
-                    summary: 'Get a student'
+                    tags: [Students]
+                    summary: Get a student by ID
                     parameters:
                         -   name: id
                             in: path
@@ -143,95 +124,51 @@ nelmio_api_doc:
                                 type: string
                     responses:
                         '200':
-                            description: 'Student found'
+                            description: Student found
                         '404':
-                            description: 'Student not found'
-            /api/students/import/preview:
+                            description: Student not found
+            /api/packages:
                 post:
-                    tags: ['Students Import']
-                    summary: 'Preview a student import file'
-                    description: 'Accepts a multipart/form-data request containing an .xlsx file and returns an array of parsed StudentDto models. This route DOES NOT save the students to the database.'
-                    requestBody:
-                        required: true
-                        content:
-                            multipart/form-data:
-                                schema:
-                                    type: object
-                                    required: [file]
-                                    properties:
-                                        file:
-                                            description: 'XLSX file for import'
-                                            type: string
-                                            format: binary
-                    responses:
-                        '200':
-                            description: 'Successfully parsed the file and extracted students'
-                            content:
-                                application/json:
-                                    schema:
-                                        type: object
-                                        properties:
-                                            data:
-                                                type: array
-                                                items:
-                                                    $ref: '#/components/schemas/EnrichedStudentPreviewDto'
-                        '400':
-                            description: 'Returned if the file is missing or has an invalid format'
-            /api/students/import:
-                post:
-                    tags: ['Students Import']
-                    summary: 'Confirm and import students'
-                    description: 'Accepts an array of students to be imported, validates and deduplicates them against the database, and persists the new ones.'
+                    tags: [Packages]
+                    summary: Create a package template
                     requestBody:
                         required: true
                         content:
                             application/json:
                                 schema:
-                                    type: object
-                                    required: [students]
-                                    properties:
-                                        students:
-                                            type: array
-                                            items:
-                                                $ref: '#/components/schemas/StudentDto'
+                                    $ref: '#/components/schemas/CreatePackageRequest'
                     responses:
                         '201':
-                            description: 'Successfully imported non-duplicate students'
-            /api/lessons/import/preview:
-                post:
-                    tags: ['Lessons Import']
-                    summary: 'Preview a lesson import file'
-                    description: |
-                        Accepts an XLSX file and returns a streamed array of parsed rows. Each row is either
-                        valid (all fields parsed successfully, participantId resolved if student exists) or
-                        invalid (errorCode set, all domain fields null). Invalid rows are not discarded —
-                        they appear in the response so the user can see which rows will be skipped.
-                    requestBody:
-                        required: true
-                        content:
-                            multipart/form-data:
-                                schema:
-                                    type: object
-                                    required: [file]
-                                    properties:
-                                        file:
-                                            description: 'XLSX file for import'
-                                            type: string
-                                            format: binary
-                    responses:
-                        '200':
-                            description: 'Successfully parsed the file. Response contains both valid and invalid rows.'
+                            description: Package created
+                            headers:
+                                Location:
+                                    description: URL of the created package resource
+                                    schema:
+                                        type: string
+                                        example: '/api/packages/01957a1e-e9e1-7b3d-9c3f-1a2b3c4d5e6f'
                             content:
                                 application/json:
                                     schema:
-                                        type: object
-                                        properties:
-                                            data:
-                                                type: array
-                                                items:
-                                                    $ref: '#/components/schemas/PreviewLessonRow'
-                        '400':
-                            description: 'File is missing or not an XLSX'
-    areas: # to filter documented areas
+                                        $ref: '#/components/schemas/IdResponse'
+                        '409':
+                            description: Package name already exists
+                        '422':
+                            description: Validation error — missing or invalid fields
+            /api/packages/{id}:
+                get:
+                    tags: [Packages]
+                    summary: Get a package by ID
+                    parameters:
+                        -   name: id
+                            in: path
+                            required: true
+                            schema:
+                                type: string
+                    responses:
+                        '200':
+                            description: Package found
+                        '404':
+                            description: Package not found
+    areas:
         path_patterns:
-            - ^/api(?!/doc$) # Accepts routes under /api except /api/doc
+            - ^/api(?!/doc$)

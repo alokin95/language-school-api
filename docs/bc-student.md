@@ -8,7 +8,7 @@ Responsible for **student identity** — the single source of truth for student 
 
 ### Student
 
-A student has a first name, last name, and an optional nickname, email, and phone. The full name is a computed value — never stored separately.
+A student has a first name, an optional last name, and optional nickname, email, and phone. The full name is a computed value — never stored separately.
 
 Every student has a type that determines what data is tracked and what the billing model is:
 
@@ -26,40 +26,42 @@ UUID value object. The only thing other BCs are allowed to hold — never a `Stu
 
 ---
 
-## Routes
+## HTTP routes
 
 | Method | Route | Description |
 |--------|-------|-------------|
-| `POST` | `/api/students` | Create a student |
-| `GET` | `/api/students/{id}` | Get a student by ID |
-| `POST` | `/api/students/import/preview` | Preview XLS import (streaming response) |
-| `POST` | `/api/students/import` | Confirm import |
+| `POST` | `/api/students` | Create a student manually |
+| `GET` | `/api/students/{id}` | Get a student by ID (stub — 501) |
+
+Manual creation via API requires both `firstName` and `lastName`. `lastName` is nullable only for imported students (created via the console command).
 
 ---
 
-## Import flow
+## Import flow (console command)
 
-Follows the shared Preview → Confirm pattern (see `BUSINESS-LOGIC.md`).
+Historical student data is imported as Phase 1 of `parliamo:import-lessons`. See `APPLICATION-FLOW.md` — Flow 3 for the full flow.
 
-### Preview specifics
+The Student BC's role:
 
-- Input: `.xlsx` file upload.
-- Each row contains a name cell that may encode one or more students using Serbian naming conventions (e.g. `Ana,Marta Jovic`, `Jasmina i Boško Šarović`). The parser resolves these into individual `firstName`/`lastName` pairs.
-- A bulk database lookup checks which students already exist.
-- Each row in the response carries an `alreadyExists` flag. Existing students are shown but not re-created on Confirm.
-- Response is streamed row by row — do not buffer the full file in memory.
+1. **`StudentFileParser` port** — implemented by `StudentSheetParser`, reads the `Učenici` sheet (column 0 = full name), normalizes names to title case at parse time, yields normalized full name strings.
+2. **`ImportStudentsHandler`** — receives a `StringCollection` of names. For each name: splits into `firstName`/`lastName`, checks if a student already exists by that name, creates via `Student::import()` only if not found. Idempotent.
 
-### Confirm specifics
+The `Učenici` sheet is the authoritative student source. Students are never created on-the-fly during lesson import.
 
-- Input: array of `firstName`/`lastName` pairs.
-- The handler independently re-queries the database — does not trust the `alreadyExists` flag from Preview.
-- Duplicates within the payload itself are also skipped.
-- Only genuinely new students are created and committed.
+---
+
+## Adapter: DoctrineParticipantImportResolver
+
+Lives in `Student\Infrastructure\Adapter`. Implements `ParticipantImportResolver` (a Scheduling BC port).
+
+Find-only: for each name in the `StringCollection`, splits into `firstName`/`lastName` and searches the DB. Found students are added to the `ParticipantIdMap`. Not-found names are silently omitted — no student is ever created here.
 
 ---
 
 ## Invariants
 
-1. `firstName` and `lastName` must not be empty — enforced by the aggregate constructor.
-2. Imported students are always `one_on_one` — this is not configurable at import time.
-3. Confirm is idempotent with respect to existing students — re-submitting a name that already exists is silently skipped, not an error.
+1. `firstName` must not be empty — enforced by the aggregate constructor.
+2. `lastName` is nullable — allowed for imported students whose names could not be split (e.g. group names, single-word handles).
+3. Imported students are always `one_on_one`.
+4. `ImportStudentsHandler` is idempotent — re-submitting an existing name is silently skipped.
+5. `DoctrineParticipantImportResolver` never creates students — it only looks them up.

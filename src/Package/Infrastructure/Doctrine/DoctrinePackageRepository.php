@@ -9,7 +9,6 @@ use App\Package\Domain\Repository\PackageIdGenerator;
 use App\Package\Domain\Repository\PackageRepository;
 use App\Package\Domain\ValueObject\PackageId;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Ulid;
 
@@ -18,10 +17,8 @@ use Symfony\Component\Uid\Ulid;
  */
 class DoctrinePackageRepository extends ServiceEntityRepository implements PackageIdGenerator, PackageRepository
 {
-    public function __construct(
-        ManagerRegistry $registry,
-        private readonly EntityManagerInterface $entityManager,
-    ) {
+    public function __construct(ManagerRegistry $registry)
+    {
         parent::__construct($registry, Package::class);
     }
 
@@ -32,7 +29,7 @@ class DoctrinePackageRepository extends ServiceEntityRepository implements Packa
 
     public function save(Package $package): void
     {
-        $this->entityManager->persist($package);
+        $this->getEntityManager()->persist($package);
     }
 
     public function existsByName(string $name): bool

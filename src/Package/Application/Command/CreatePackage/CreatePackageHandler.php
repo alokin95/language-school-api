@@ -12,13 +12,16 @@ use App\Package\Domain\Repository\PackageRepository;
 use App\Package\Domain\ValueObject\InstallmentPlan;
 use App\Package\Domain\ValueObject\PackageId;
 use App\Shared\Application\Command\CommandHandlerInterface;
+use App\Shared\Application\Event\EventDispatcher;
 use App\Shared\Domain\Enum\Currency;
+use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Shared\Domain\ValueObject\Money;
 
 readonly class CreatePackageHandler implements CommandHandlerInterface
 {
     public function __construct(
         private PackageRepository $packageRepository,
+        private EventDispatcher $eventDispatcher,
     ) {
     }
 
@@ -28,24 +31,32 @@ readonly class CreatePackageHandler implements CommandHandlerInterface
             throw new PackageNameAlreadyExistsException($command->name);
         }
 
+        $pricingModel = PricingModel::tryFrom($command->pricingModel)
+            ?? throw new InvalidArgumentException('package.pricing_model_unknown', ['value' => $command->pricingModel]);
+
+        $currency = Currency::tryFrom($command->priceCurrency)
+            ?? throw new InvalidArgumentException('money.currency_unknown', ['value' => $command->priceCurrency]);
+
         $package = Package::create(
             new PackageId($command->id),
             $command->name,
-            PricingModel::from($command->pricingModel),
-            new Money($command->priceAmount, Currency::from($command->priceCurrency)),
+            $pricingModel,
+            new Money($command->priceAmount, $currency),
             $command->weeklyFrequency,
             $command->numberOfLessons,
             $command->durationInDays,
             $command->notes,
-            $this->buildInstallment($command),
+            $this->buildInstallment($command, $currency),
         );
 
         $this->packageRepository->save($package);
 
-        $package->fireEvents();
+        foreach ($package->fireEvents() as $event) {
+            $this->eventDispatcher->dispatch($event);
+        }
     }
 
-    private function buildInstallment(CreatePackage $command): ?InstallmentPlan
+    private function buildInstallment(CreatePackage $command, Currency $currency): ?InstallmentPlan
     {
         if ($command->installmentEveryN === null
             || $command->installmentUnit === null
@@ -54,10 +65,13 @@ readonly class CreatePackageHandler implements CommandHandlerInterface
             return null;
         }
 
+        $unit = InstallmentUnit::tryFrom($command->installmentUnit)
+            ?? throw new InvalidArgumentException('package.installment_unit_unknown', ['value' => $command->installmentUnit]);
+
         return new InstallmentPlan(
             $command->installmentEveryN,
-            InstallmentUnit::from($command->installmentUnit),
-            new Money($command->installmentAmount, Currency::from($command->priceCurrency)),
+            $unit,
+            new Money($command->installmentAmount, $currency),
         );
     }
 }

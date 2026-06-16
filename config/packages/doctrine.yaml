@@ -9,6 +9,8 @@ doctrine:
             installment_unit: App\Package\Infrastructure\Doctrine\Types\InstallmentUnitType
             money: App\Shared\Infrastructure\Doctrine\Types\MoneyType
             installment_plan: App\Package\Infrastructure\Doctrine\Types\InstallmentPlanType
+            lesson_id: App\Scheduling\Infrastructure\Doctrine\Types\LessonIdType
+            participant_id: App\Scheduling\Infrastructure\Doctrine\Types\ParticipantIdType
 
         # IMPORTANT: You MUST configure your server version,
         # either here or in the DATABASE_URL env var (see .env file)

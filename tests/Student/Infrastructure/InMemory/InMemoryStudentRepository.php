@@ -53,7 +53,7 @@ class InMemoryStudentRepository implements StudentRepository, StudentIdGenerator
         return array_values($this->students);
     }
 
-    public function count(): int
+    public function countAll(): int
     {
         return count($this->students);
     }

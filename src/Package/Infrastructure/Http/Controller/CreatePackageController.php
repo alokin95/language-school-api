@@ -21,7 +21,7 @@ class CreatePackageController extends AbstractController
     ) {
     }
 
-    #[Route(path: 'api/packages', name: 'packages.create', methods: ['POST'])]
+    #[Route(path: '/api/packages', name: 'packages.create', methods: ['POST'])]
     public function __invoke(#[MapRequestPayload] CreatePackageRequest $request): JsonResponse
     {
         $id = $this->idGenerator->generateId();
@@ -31,7 +31,7 @@ class CreatePackageController extends AbstractController
         return $this->json(
             ['id' => $id->value],
             Response::HTTP_CREATED,
-            ['Location' => $this->generateUrl('packages.create', ['id' => $id->value])],
+            ['Location' => $this->generateUrl('packages.get', ['id' => $id->value])],
         );
     }
 }

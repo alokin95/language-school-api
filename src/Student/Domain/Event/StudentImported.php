@@ -12,8 +12,8 @@ class StudentImported extends DomainEvent
 {
     public function __construct(
         public readonly StudentId $id,
-        public string $firstName,
-        public string $lastName,
+        public readonly string $firstName,
+        public readonly ?string $lastName,
     ) {
         parent::__construct();
     }

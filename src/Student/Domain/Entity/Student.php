@@ -34,8 +34,8 @@ class Student extends AggregateRoot
         }
     }
 
-    #[ORM\Column(type: 'string', length: 255)]
-    public private(set) string $lastName {
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    public private(set) ?string $lastName {
         get => $this->lastName;
         set {
             $this->lastName = $value;
@@ -72,13 +72,15 @@ class Student extends AggregateRoot
     }
 
     public string $fullName {
-        get => $this->firstName . ' ' . $this->lastName;
+        get => $this->lastName !== null
+            ? $this->firstName . ' ' . $this->lastName
+            : $this->firstName;
     }
 
     private function __construct(
         StudentId $id,
         string $firstName,
-        string $lastName,
+        ?string $lastName,
         StudentType $type = StudentType::OneOnOne,
         ?string $nickname = null,
         ?string $email = null,
@@ -86,10 +88,6 @@ class Student extends AggregateRoot
     ) {
         if (trim($firstName) === '') {
             throw new InvalidArgumentException('student.first_name_empty');
-        }
-
-        if (trim($lastName) === '') {
-            throw new InvalidArgumentException('student.last_name_empty');
         }
 
         $this->id = $id;
@@ -101,7 +99,7 @@ class Student extends AggregateRoot
         $this->phone = $phone;
     }
 
-    public static function import(StudentId $id, string $firstName, string $lastName, ?string $email = null): self
+    public static function import(StudentId $id, string $firstName, ?string $lastName, ?string $email = null): self
     {
         $student = new self($id, $firstName, $lastName, StudentType::OneOnOne, null, $email);
         $student->recordEvent(new StudentImported($id, $firstName, $lastName));
@@ -118,7 +116,11 @@ class Student extends AggregateRoot
         ?string $email = null,
         ?string $phone = null,
     ): self {
-        $student = new self($id, $firstName, $lastName, StudentType::OneOnOne, $nickname, $email, $phone);
+        if (trim($lastName) === '') {
+            throw new InvalidArgumentException('student.last_name_empty');
+        }
+
+        $student = new self($id, $firstName, $lastName, $type, $nickname, $email, $phone);
 
         $student->recordEvent(new StudentCreated($id, $firstName, $lastName, $type, $nickname, $email, $phone));
 
