@@ -34,14 +34,14 @@ final readonly class ExceptionListener
 
         [$statusCode, $title] = match (true) {
             $exception instanceof InvalidArgumentException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'Unprocessable Entity'],
-            $exception instanceof NotFoundException        => [Response::HTTP_NOT_FOUND, 'Not Found'],
-            default                                        => [Response::HTTP_CONFLICT, 'Conflict'],
+            $exception instanceof NotFoundException => [Response::HTTP_NOT_FOUND, 'Not Found'],
+            default => [Response::HTTP_CONFLICT, 'Conflict'],
         };
 
         $event->setResponse(new JsonResponse(
             [
-                'type'   => '/errors/' . str_replace(['.', '_'], ['/', '-'], $exception->translationKey),
-                'title'  => $title,
+                'type' => '/errors/' . str_replace(['.', '_'], ['/', '-'], $exception->translationKey),
+                'title' => $title,
                 'status' => $statusCode,
                 'detail' => $this->translator->trans(
                     $exception->translationKey,

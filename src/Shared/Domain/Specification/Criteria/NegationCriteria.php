@@ -6,8 +6,7 @@ namespace App\Shared\Domain\Specification\Criteria;
 
 readonly class NegationCriteria extends Criteria
 {
-    public function __construct(
-        public Criteria $inner,
-    ) {
+    public function __construct(public Criteria $inner)
+    {
     }
 }

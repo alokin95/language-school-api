@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Throwable;
 
 final class ExceptionListenerTest extends TestCase
 {
@@ -123,7 +124,7 @@ final class ExceptionListenerTest extends TestCase
         $this->assertSame('/errors/package/name-already-exists', $body['type']);
     }
 
-    private function makeEvent(\Throwable $exception): ExceptionEvent
+    private function makeEvent(Throwable $exception): ExceptionEvent
     {
         $kernel = $this->createStub(HttpKernelInterface::class);
 

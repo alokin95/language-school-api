@@ -9,34 +9,34 @@
 | Layer | Technology |
 |-------|------------|
 | Framework | Symfony 8.0 |
-| Language | PHP 8.4 (strict_types, property hooks) |
-| ORM | Doctrine ORM (Infrastructure layer only) |
-| Messaging | Symfony Messenger (wrapped by a custom CommandBus) |
-| Database | PostgreSQL |
+| Language | PHP 8.4 (`strict_types`, property hooks) |
+| ORM | Doctrine ORM — Infrastructure layer only |
+| Messaging | Symfony Messenger — wrapped behind a `CommandBus` port |
+| Database | MySQL |
 
 ---
 
 ## Folder structure
 
-Every Bounded Context follows the same internal layout:
-
 ```
 src/
-  Shared/               ← cross-cutting building blocks (no business logic)
-    Domain/             ← base classes, value objects, interfaces shared by all BCs
-    Application/        ← shared application contracts (CommandBus, marker interfaces)
-    Infrastructure/     ← shared adapters (clock, Doctrine types, bus implementation)
+  Shared/                   ← cross-cutting building blocks, no business logic
+    Domain/                 ← base classes, interfaces, value objects shared by all BCs
+    Application/            ← shared application contracts (CommandBus, marker interfaces)
+    Infrastructure/         ← shared adapters (Clock, Doctrine types, bus implementation)
 
   {BoundedContext}/
-    Domain/             ← entities, value objects, repository interfaces, domain events
+    Domain/                 ← aggregates, value objects, domain events, repository interfaces
     Application/
-      Command/          ← one subfolder per use case (command + handler together)
-      Query/            ← one subfolder per query (query + handler together)
-      Port/             ← interfaces the Application layer depends on (not Doctrine)
+      Command/              ← one subfolder per command use case (command + handler)
+      Query/                ← one subfolder per query use case (query + handler + read models)
+      Port/                 ← outgoing ports the Application layer depends on (non-Doctrine)
     Infrastructure/
-      Doctrine/         ← repository implementations, custom types
-      Http/             ← controllers, request objects
-      Parser/           ← file parsers, serializers, external adapters
+      Doctrine/             ← repository implementations, custom Doctrine types, spec resolvers
+      Http/                 ← controllers, HTTP request objects
+      Parser/               ← file parsers, external format adapters
+      Projection/           ← event subscribers that maintain read model tables
+      Query/                ← DBAL-based read model query implementations
 ```
 
 ---
@@ -47,24 +47,25 @@ src/
 HTTP Request
     │
     ▼
-Infrastructure / Controller    ← incoming adapter
+Infrastructure / Controller       ← incoming adapter
     │
     ▼
-Application / Command or Query ← use case (orchestrates domain)
+Application / Command or Query    ← use case (orchestrates domain)
     │
-    ├─► Domain/                ← pure PHP, no framework dependencies
+    ├─► Domain/                   ← pure PHP, no framework dependencies
     │
-    └─► Domain / Repository    ← outgoing port (interface)
-            ▲
-            │
-        Infrastructure / Doctrine  ← outgoing adapter (implements the port)
+    └─► Domain / Repository       ← outgoing port (interface)
+             ▲
+             │
+         Infrastructure / Doctrine ← outgoing adapter (implements the port)
 ```
 
-**Layer rules:**
-- Domain imports nothing outside its own namespace except `Shared\Domain`.
-- Application imports Domain and `Shared\Application` — never Infrastructure.
-- Infrastructure imports everything it needs, but is never imported by Domain or Application.
-- Doctrine ORM attributes on Domain entities are an accepted compromise — they do not count as a layer violation.
+### Layer rules
+
+- `Domain` imports nothing outside its own namespace except `Shared\Domain`.
+- `Application` imports `Domain` and `Shared\Application` — never `Infrastructure`.
+- `Infrastructure` imports anything it needs, but is never imported by `Domain` or `Application`.
+- Doctrine ORM mapping attributes on domain entities are an accepted compromise and do not count as a layer violation.
 
 ---
 
@@ -72,73 +73,72 @@ Application / Command or Query ← use case (orchestrates domain)
 
 ### Commands
 
-A command represents an intent to change state. Rules:
+A command expresses an intent to change state.
+
 - POPO — data holder only, no logic.
-- Implements `SyncCommand` or `AsyncCommand` marker interface to declare dispatch behavior.
-- Dispatched through the `CommandBus` port — never call a handler directly from a controller.
+- Implements `SyncCommand` or `AsyncCommand` to declare dispatch behavior.
+- Always dispatched through `CommandBus` — never call a handler directly.
 - Handler returns `void`.
-- Command and its handler live in the same subfolder under `Application/Command/`.
+- Command and handler live together in the same subfolder under `Application/Command/`.
 
 ### Queries
 
-A query reads state without side effects. Rules:
-- POPO — data holder only.
-- Handler returns a DTO or a `Generator` (for streaming responses).
-- No Query Bus — handler is injected directly into the controller.
-- Query and its handler live in the same subfolder under `Application/Query/`.
+A query reads state and produces no side effects.
+
+- POPO — data holder only, no logic.
+- Handler returns a DTO or `Generator<DTO>` for streaming responses.
+- No query bus — handler is injected directly into the controller.
+- Query handlers read exclusively from read model tables via DBAL — never from domain repositories.
+- Query and handler live together in the same subfolder under `Application/Query/`.
 
 ### CommandBus
 
-The `CommandBus` is a port interface in `Shared\Application`. Controllers depend on this interface — never on Symfony Messenger directly.
-
-The Infrastructure implementation wraps Messenger. Transport routing is automatic: the middleware reads the command's namespace (`App\{Context}\...`) and whether it implements `AsyncCommand` or `SyncCommand`, then selects the matching transport (`{context}_async` or `{context}_sync`).
-
-`sync://` transports execute inline. Doctrine queue transports are processed by workers (`messenger:consume`).
-
-When Messenger raises an exception, the bus wraps it in a framework-agnostic exception from `Shared\Application`. Callers must catch this exception — never Messenger's own exception types.
-
----
-
-## Transaction management
-
-All database writes for sync commands are wrapped automatically by `DoctrineTransactionalMiddleware` (`Shared\Infrastructure\Command\Middleware`). It runs on the CommandBus after `MessageQueueMiddleware` and only activates when a `ReceivedStamp` is present — meaning the command is actually being handled, not just routed.
-
-```
-DoctrineTransactionalMiddleware.handle():
-  if no ReceivedStamp → pass through (routing dispatch, not handling)
-  else:
-    em->beginTransaction()   → START TRANSACTION
-    stack->next()->handle()  → handler runs (repository->save() calls)
-    em->flush()              → Doctrine writes everything (SAVEPOINT pattern*)
-    em->commit()             → COMMIT
-    on exception → rollback + rethrow
-```
-
-`*` During `flush()`, Doctrine ORM internally calls `connection->beginTransaction()` again. Because an outer transaction is already open (depth > 0), Doctrine uses a savepoint (`SAVEPOINT DOCTRINE_N`) instead of a nested `START TRANSACTION`. This is expected behavior — the savepoint releases on flush success, and the outer `COMMIT` finalises everything. If the handler throws before `flush()`, the outer `rollback()` fires and all pending persists are discarded.
-
-**Command handlers must not flush or commit themselves.** Call `repository->save()` only — the middleware handles everything else.
-
-**Why an explicit outer transaction matters:** Without it, the SELECT (deduplication check) would run outside the transaction. Two concurrent imports could both see "no existing record" and both insert, producing duplicates. Wrapping SELECT + INSERTs in one transaction prevents this.
-
-Async commands processed by queue workers use Doctrine Messenger's own transaction management — the middleware correctly skips them (no `ReceivedStamp` on first dispatch).
+`CommandBus` is a port interface in `Shared\Application`. Controllers depend on this interface, never on Symfony Messenger directly. Transport routing is derived automatically from the command's namespace and `SyncCommand`/`AsyncCommand` marker.
 
 ---
 
 ## Domain Events
 
-Aggregates record events internally. The handler calls `aggregate->fireEvents()` after `repository->save()` — the middleware flushes and commits. Events are serializable POPOs — no injected services, no closures.
+Aggregates record events internally via `recordEvent()`. The command handler calls `fireEvents()` after `repository->save()` and dispatches each event through `EventDispatcherInterface`.
 
-Side effects (notifications, projections, cross-context reactions) must always be triggered by Domain Events, never hardcoded inside command handlers.
+All side effects — projections, cross-context reactions — must be triggered by domain events. They must never be hardcoded inside command handlers.
+
+Events are serializable POPOs. No injected services, no closures.
+
+---
+
+## Read Models and Projections
+
+The write side and the read side are fully separated.
+
+**Projections** are `EventSubscriberInterface` implementations that listen to domain events and write to dedicated read model tables using DBAL. They live in `Infrastructure/Projection/`.
+
+**Read model tables** are separate database tables shaped for reading — one per use case or screen. Query handlers read exclusively from these tables.
+
+```
+Command Handler → Domain Event → Projection → read model table
+Query Handler                             → read model table → DTO
+```
 
 ---
 
 ## Specification / Criteria pattern
 
-Repository queries are expressed as `Criteria` objects, not raw query parameters or query builder calls. This keeps the Domain layer independent of the query technology.
+`Shared\Domain\Specification` provides composable, technology-agnostic criteria: `FieldCriteria`, `CompositeCriteria` (AND/OR), `NegationCriteria` (NOT).
 
-`Shared\Domain` provides the base criteria types (field, composite, negation). Each BC defines its own domain-specific specifications on top of these.
+Each Bounded Context defines named domain specifications on top of these (e.g. `StudentFirstNameEquals`).
 
-The Doctrine adapter resolves criteria objects into DQL/query builder calls — this translation lives entirely in Infrastructure.
+**Adapters** translate a `Criteria` tree into a query:
+- **Write side** — `DoctrineSpecificationResolver` in `Infrastructure/Doctrine/` translates to Doctrine DQL. Used by domain repositories for consistency checks (e.g. deduplication before bulk import).
+- **Read side** — a DBAL adapter in `Infrastructure/Query/` translates to parameterised SQL for filtered list endpoints.
+
+---
+
+## Transaction management
+
+All database writes in sync command handlers are wrapped automatically in a transaction by `DoctrineTransactionalMiddleware`. The middleware opens a transaction before the handler runs, flushes all pending Doctrine writes on success, and rolls back on any exception.
+
+Command handlers must only call `repository->save()`. Never call `em->flush()` or `em->commit()` inside a handler.
 
 ---
 
@@ -146,15 +146,10 @@ The Doctrine adapter resolves criteria objects into DQL/query builder calls — 
 
 Bulk imports follow a mandatory two-step flow:
 
-1. **Preview** — parse the file, resolve identities against the database, return enriched data as a streaming JSON response. **Nothing is written to the database.**
-2. **Confirm** — receive the (possibly edited) enriched payload, re-validate all identities, create aggregates, atomically persist.
+1. **Preview** — parse the file, resolve identities, return enriched rows as a streaming response. Nothing is written to the database.
+2. **Confirm** — receive the payload, re-validate every row, persist all-or-nothing.
 
-**Why two phases:**
-- Preview is read-only — the administrator can abandon without side effects or orphan records.
-- The frontend is not trusted — Confirm always re-validates; it does not rely on what Preview returned.
-- Confirm is all-or-nothing — if any row fails, nothing is persisted.
-
-Full details in the BC-specific documents.
+The frontend is never trusted — Confirm always re-validates independently of Preview.
 
 ---
 
@@ -162,52 +157,29 @@ Full details in the BC-specific documents.
 
 ### Domain exception hierarchy
 
-All domain exceptions implement `DomainExceptionInterface` (declared in `Shared\Domain\Exception`). The interface carries two readable properties: `translationKey` (dot-notation key into the `exceptions` translation catalogue) and `parameters` (interpolation values).
+All domain exceptions implement `DomainExceptionInterface` (`Shared\Domain\Exception`), which carries a `translationKey` and `parameters` for the `exceptions` translation catalogue.
 
-Three base types cover the full error space:
+| Class | PHP built-in | HTTP status |
+|-------|-------------|-------------|
+| `DomainException` | `\DomainException` | 409 Conflict |
+| `InvalidArgumentException` | `\InvalidArgumentException` | 422 Unprocessable Entity |
+| `NotFoundException` | `\RuntimeException` | 404 Not Found |
 
-| Class | Extends (PHP built-in) | HTTP meaning |
-|-------|------------------------|--------------|
-| `DomainException` | `\DomainException` | Business rule violation → **409 Conflict** |
-| `InvalidArgumentException` | `\InvalidArgumentException` | Invalid input → **422 Unprocessable Entity** |
-| `NotFoundException` | `RuntimeException` | Aggregate not found → **404 Not Found** |
+Each Bounded Context subclasses the appropriate base in its own `Domain/Exception/` folder.
 
-Each Bounded Context subclasses the appropriate base. Example: `PackageNameAlreadyExistsException extends DomainException`.
+### HTTP error responses
 
-**Why not a shared base class?** Each exception preserves the semantically correct PHP built-in type. A `NotFoundException` (resource absent at runtime) is not a `\DomainException` (logic/invariant violation). The interface provides the common contract without forcing an artificial class hierarchy.
-
-### HTTP responses — Problem Details (RFC 7807)
-
-The `Http\ExceptionListener` in `Shared\Infrastructure` catches all `DomainExceptionInterface` exceptions — including ones wrapped inside framework exceptions — by traversing the `getPrevious()` chain. Non-domain exceptions are left unhandled and surface as 500 errors.
-
-Successful matching produces a response with `Content-Type: application/problem+json`:
-
-```json
-{
-  "type":   "/errors/422",
-  "title":  "Unprocessable Entity",
-  "status": 422,
-  "detail": "Package name cannot be empty"
-}
-```
-
-The `detail` field is the translated message from the `exceptions` catalogue.
-
-### Console errors
-
-The `Console\ExceptionListener` mirrors the same logic for CLI commands: it catches `DomainExceptionInterface`, writes a translated `<error>` line, and sets a process exit code (2 for invalid argument, 3 for not found, 4 for other domain errors).
+All `DomainExceptionInterface` exceptions are caught by `Shared\Infrastructure\Http\ExceptionListener` and returned as Problem Details (RFC 7807) with `Content-Type: application/problem+json`.
 
 ### Adding a new domain exception
 
-1. Subclass the appropriate base in the relevant BC's `Domain/Exception/` folder.
-2. Pass the translation key and optional parameters to `parent::__construct()`.
-3. Add the key to all three `translations/exceptions.{locale}.yaml` files.
-
-No changes to the listener are needed — it handles any `DomainExceptionInterface` automatically.
+1. Subclass the appropriate base in `{BoundedContext}/Domain/Exception/`.
+2. Pass the translation key and parameters to `parent::__construct()`.
+3. Add the key to all locale files under `translations/exceptions.{locale}.yaml`.
 
 ### Infrastructure boundary rule
 
-Infrastructure adapters must never let framework-specific exceptions propagate to the Application or Domain layer. Wrap them in domain-agnostic exceptions defined in `Shared\Application` before they cross the boundary.
+Infrastructure adapters must never let framework-specific exceptions propagate to Application or Domain. Wrap them in exceptions from `Shared\Application` before they cross the boundary.
 
 ---
 
@@ -215,30 +187,34 @@ Infrastructure adapters must never let framework-specific exceptions propagate t
 
 ### PHP
 
-- No raw `enum` for domain concepts — use backed enums.
-- `null` for optional values — never absent keys or `undefined`-style patterns.
-- `readonly` on command and DTO properties.
-- Property hooks (`get`/`set`) instead of getter/setter methods on domain entities.
+- `strict_types=1` in every file.
+- `readonly` on commands, queries, and DTOs.
+- Property hooks (`get`/`set`) on domain entities — no getter/setter methods.
+- Backed enums for all domain concepts — never raw strings.
+- `null` for optional values — no absent keys or sentinel values.
 
 ### Naming
 
 | What | Convention | Example |
 |------|-----------|---------|
-| Controller | `{Action}Controller` | `CreateStudentController` |
-| Command | noun describing the intent | `CreateStudent`, `ConfirmStudentsImport` |
-| Handler | `{Command}Handler` | `CreateStudentHandler` |
-| Repository interface | in Domain, plain name | `StudentRepository` |
+| Command | intent as noun phrase | `CreateStudent`, `ConfirmStudentsImport` |
+| Command handler | `{Command}Handler` | `CreateStudentHandler` |
+| Domain event | past tense | `StudentCreated`, `LessonImported` |
+| Projection | `{Aggregate}Projection` | `StudentProjection` |
+| Read model | `{Purpose}ReadModel` | `StudentListReadModel` |
+| Repository interface | plain name in Domain | `StudentRepository` |
 | Repository implementation | `Doctrine{Name}` | `DoctrineStudentRepository` |
-| Value Object | PascalCase | `StudentId`, `Money` |
-| Domain Event | past tense | `StudentCreated`, `LessonImported` |
+| Value object | PascalCase | `StudentId`, `Money` |
+| Controller | `{Action}Controller` | `CreateStudentController` |
 
 ### What NOT to do
 
-- Do not call handlers directly from controllers — always go through `CommandBus`.
-- Do not reference cross-context entities — pass IDs only.
-- Do not put business logic in DTOs, requests, or controllers.
-- Do not use `mixed` or untyped parameters — always a concrete type.
-- Do not use null-safe operator (`?->`) on properties that are guaranteed to be non-null — it masks bugs.
-- Do not write comments that describe what the code does — only write comments explaining why, when it is non-obvious.
-- Do not use `new \DateTimeImmutable()` directly — inject the `Clock` port.
-- Do not call `em->flush()` or `em->commit()` inside command handlers — the `DoctrineTransactionalMiddleware` handles this automatically.
+- Never call a command handler directly from a controller — always go through `CommandBus`.
+- Never reference cross-context entities — pass IDs only.
+- Never put business logic in controllers, request objects, or DTOs.
+- Never use `mixed` or untyped parameters.
+- Never use `new \DateTimeImmutable()` directly — inject the `Clock` port.
+- Never call `em->flush()` or `em->commit()` inside a command handler.
+- Never call domain repository interfaces from query handlers — use read model tables.
+- Never hardcode side effects in command handlers — use domain events.
+- Never write comments that describe what the code does — only write comments explaining a non-obvious constraint or invariant.

@@ -6,9 +6,8 @@ namespace App\Tests\Scheduling\Infrastructure\Parser;
 
 use App\Scheduling\Infrastructure\Parser\XlsFileParser;
 use App\Shared\Infrastructure\SystemClock;
-use OpenSpout\Writer\XLSX\Writer;
 use OpenSpout\Common\Entity\Row;
-use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Writer\XLSX\Writer;
 use PHPUnit\Framework\TestCase;
 
 class XlsFileParserValidationTest extends TestCase
@@ -45,6 +44,7 @@ class XlsFileParserValidationTest extends TestCase
     private function parseFirstRow(): \App\Scheduling\Application\Query\PreviewLessonsImport\ParsedRowDto
     {
         $rows = iterator_to_array($this->parser->parse($this->tmpFile), false);
+
         return $rows[0];
     }
 

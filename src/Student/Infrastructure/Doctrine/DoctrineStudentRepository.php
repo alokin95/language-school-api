@@ -8,6 +8,7 @@ use App\Shared\Domain\Specification\Criteria\Criteria;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Domain\Repository\Students;
+use App\Student\Domain\Repository\StudentRepository;
 use App\Student\Domain\ValueObject\StudentId;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,7 +18,7 @@ use Symfony\Component\Uid\Ulid;
 /**
  * @extends ServiceEntityRepository<Student>
  */
-class DoctrineStudentRepository extends ServiceEntityRepository implements \App\Student\Domain\Repository\StudentRepository, StudentIdGenerator
+class DoctrineStudentRepository extends ServiceEntityRepository implements StudentRepository, StudentIdGenerator
 {
     public function __construct(
         ManagerRegistry $registry,
@@ -27,7 +28,10 @@ class DoctrineStudentRepository extends ServiceEntityRepository implements \App\
         parent::__construct($registry, Student::class);
     }
 
-    // TODO This needs to be moved to the query page of the CQRS
+    public function save(Student $student): void
+    {
+        $this->entityManager->persist($student);
+    }
 
     public function searchBy(?Criteria $criteria = null): Students
     {
@@ -43,10 +47,5 @@ class DoctrineStudentRepository extends ServiceEntityRepository implements \App\
     public function getNextId(): StudentId
     {
         return new StudentId(new Ulid()->toString());
-    }
-
-    public function save(Student $student): void
-    {
-        $this->entityManager->persist($student);
     }
 }

@@ -9,11 +9,13 @@ use App\Shared\Domain\Exception\InvalidArgumentException;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\Repository\StudentRepository;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 readonly class CreateStudentHandler implements CommandHandlerInterface
 {
     public function __construct(
         private StudentRepository $studentRepository,
+        private EventDispatcherInterface $eventDispatcher,
     ) {
     }
 
@@ -34,6 +36,8 @@ readonly class CreateStudentHandler implements CommandHandlerInterface
 
         $this->studentRepository->save($student);
 
-        $student->fireEvents();
+        foreach ($student->fireEvents() as $event) {
+            $this->eventDispatcher->dispatch($event);
+        }
     }
 }

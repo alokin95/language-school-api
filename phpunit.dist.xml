@@ -22,6 +22,7 @@
             <directory>tests/Package/Domain</directory>
             <directory>tests/Package/Application</directory>
             <directory>tests/Student/Infrastructure/Parser</directory>
+            <directory>tests/Student/Application</directory>
             <directory>tests/Scheduling/Infrastructure/Parser</directory>
             <directory>tests/Scheduling/Application</directory>
             <directory>tests/Shared</directory>
@@ -29,6 +30,8 @@
         <testsuite name="acceptance">
             <directory>tests/Package/Acceptance</directory>
             <directory>tests/Package/Infrastructure/Doctrine</directory>
+            <directory>tests/Student/Infrastructure/Projection</directory>
+            <directory>tests/Student/Infrastructure/Query</directory>
         </testsuite>
     </testsuites>
 

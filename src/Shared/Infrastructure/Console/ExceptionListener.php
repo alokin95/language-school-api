@@ -38,8 +38,8 @@ final readonly class ExceptionListener
 
         $event->setExitCode(match (true) {
             $exception instanceof InvalidArgumentException => 2,
-            $exception instanceof NotFoundException        => 3,
-            default                                        => 4,
+            $exception instanceof NotFoundException => 3,
+            default => 4,
         });
     }
 }

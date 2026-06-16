@@ -7,7 +7,6 @@ namespace App\Tests\Scheduling\Application\PreviewLessonsImport;
 use App\Scheduling\Application\Port\PreviewLessonImport\ParticipantResolver;
 use App\Scheduling\Application\Port\PreviewLessonImport\ResolvedParticipant;
 use App\Scheduling\Application\Port\PreviewLessonImport\ResolvedParticipantCollection;
-use App\Scheduling\Application\Port\PreviewLessonImport\UnresolvedParticipantCollection;
 use App\Scheduling\Application\Query\PreviewLessonsImport\LessonParser;
 use App\Scheduling\Application\Query\PreviewLessonsImport\ParsedRowDto;
 use App\Scheduling\Application\Query\PreviewLessonsImport\PreviewLessonsImport;

@@ -6,12 +6,12 @@ namespace App\Shared\Domain\Specification\Enum;
 
 enum ComparisonOperator
 {
-    case Like;
     case Equals;
+    case NotEquals;
     case GreaterThan;
     case GreaterThanOrEquals;
     case LessThan;
     case LessThanOrEquals;
-    case NotEquals;
+    case Like;
     case In;
 }

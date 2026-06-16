@@ -10,9 +10,10 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
 use Symfony\Component\Messenger\Middleware\StackInterface;
-use Symfony\Component\Messenger\Middleware\StackMiddleware;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Throwable;
 
 class DoctrineTransactionalMiddlewareTest extends TestCase
 {
@@ -65,12 +66,12 @@ class DoctrineTransactionalMiddlewareTest extends TestCase
 
     private function envelopeWithReceivedStamp(): Envelope
     {
-        return (new Envelope(new stdClass()))->with(new ReceivedStamp('test_transport'));
+        return new Envelope(new stdClass())->with(new ReceivedStamp('test_transport'));
     }
 
     private function passThroughStack(Envelope $envelope): StackInterface
     {
-        $next = $this->createStub(\Symfony\Component\Messenger\Middleware\MiddlewareInterface::class);
+        $next = $this->createStub(MiddlewareInterface::class);
         $next->method('handle')->willReturn($envelope);
 
         $stack = $this->createStub(StackInterface::class);
@@ -79,9 +80,9 @@ class DoctrineTransactionalMiddlewareTest extends TestCase
         return $stack;
     }
 
-    private function throwingStack(Envelope $envelope, \Throwable $exception): StackInterface
+    private function throwingStack(Envelope $envelope, Throwable $exception): StackInterface
     {
-        $next = $this->createStub(\Symfony\Component\Messenger\Middleware\MiddlewareInterface::class);
+        $next = $this->createStub(MiddlewareInterface::class);
         $next->method('handle')->willThrowException($exception);
 
         $stack = $this->createStub(StackInterface::class);

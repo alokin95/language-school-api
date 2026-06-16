@@ -17,7 +17,6 @@ use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
-use Throwable;
 
 use function is_string;
 

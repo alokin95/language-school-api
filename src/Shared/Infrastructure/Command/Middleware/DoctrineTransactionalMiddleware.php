@@ -9,8 +9,9 @@ use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
 use Symfony\Component\Messenger\Middleware\StackInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Throwable;
 
-class DoctrineTransactionalMiddleware implements MiddlewareInterface
+readonly class DoctrineTransactionalMiddleware implements MiddlewareInterface
 {
     public function __construct(private EntityManagerInterface $entityManager)
     {
@@ -30,7 +31,7 @@ class DoctrineTransactionalMiddleware implements MiddlewareInterface
             $this->entityManager->commit();
 
             return $result;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->entityManager->rollback();
             throw $e;
         }

@@ -25,6 +25,10 @@ class StudentImported extends DomainEvent
 
     public function payload(): array
     {
-        return [];
+        return [
+            'id' => $this->id->value,
+            'firstName' => $this->firstName,
+            'lastName' => $this->lastName,
+        ];
     }
 }
