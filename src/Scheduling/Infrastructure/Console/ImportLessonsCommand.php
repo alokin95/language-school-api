@@ -6,6 +6,8 @@ namespace App\Scheduling\Infrastructure\Console;
 
 use App\Scheduling\Application\Command\ImportLessons\LessonRowCollection;
 use App\Scheduling\Application\Port\LessonFileParser;
+use App\Scheduling\Domain\Enum\LessonDraftStatus;
+use App\Scheduling\Domain\Enum\StudentDraftStatus;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Symfony\Component\Console\Attribute\Argument;
@@ -122,7 +124,7 @@ final class ImportLessonsCommand extends Command
                 'currency' => 'RSD',
                 'lesson_status' => $row->status->value,
                 'payment_status' => $row->paymentStatus->value,
-                'status' => 'pending',
+                'status' => LessonDraftStatus::Pending->value,
             ]);
 
             ++$lessonsCreated;
@@ -159,7 +161,7 @@ final class ImportLessonsCommand extends Command
         $this->connection->insert('students_draft', [
             'id' => $id,
             'raw_name' => $rawName,
-            'status' => 'pending',
+            'status' => StudentDraftStatus::Pending->value,
         ]);
         ++$draftsCreated;
         $cache[$rawName] = $id;
