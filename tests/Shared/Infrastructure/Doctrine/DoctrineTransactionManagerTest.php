@@ -34,7 +34,7 @@ final class DoctrineTransactionManagerTest extends TestCase
         $em->expects($this->never())->method('clear');
 
         $called = false;
-        (new DoctrineTransactionManager($em))->run(function () use (&$called): void {
+        new DoctrineTransactionManager($em)->run(function () use (&$called): void {
             $called = true;
         });
 
@@ -56,7 +56,7 @@ final class DoctrineTransactionManagerTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('something broke');
 
-        (new DoctrineTransactionManager($em))->run(function (): void {
+        new DoctrineTransactionManager($em)->run(function (): void {
             throw new RuntimeException('something broke');
         });
     }

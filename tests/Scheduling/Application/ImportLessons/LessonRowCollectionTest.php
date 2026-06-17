@@ -11,6 +11,8 @@ use App\Scheduling\Domain\Enum\Status;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
+use function count;
+
 final class LessonRowCollectionTest extends TestCase
 {
     private function makeRow(string $name = 'Ana Marić', string $date = '2025-01-15'): LessonRow

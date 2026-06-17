@@ -20,6 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Uid\Ulid;
 
 use function count;
+use function is_string;
 use function iterator_to_array;
 use function sprintf;
 

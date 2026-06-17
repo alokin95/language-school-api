@@ -8,17 +8,17 @@ use App\Student\Application\Command\CreateStudent\CreateStudent;
 use App\Student\Domain\Enum\StudentType;
 use App\Student\Domain\ValueObject\StudentId;
 
-class CreateStudentRequest
+readonly class CreateStudentRequest
 {
     // TODO: expose type as a request field once the admin UI supports selecting student type
     public StudentType $type;
 
     public function __construct(
-        public readonly string $firstName,
-        public readonly string $lastName,
-        public readonly ?string $phone = null,
-        public readonly ?string $nickname = null,
-        public readonly ?string $email = null,
+        public string $firstName,
+        public string $lastName,
+        public ?string $phone = null,
+        public ?string $nickname = null,
+        public ?string $email = null,
     ) {
         $this->type = StudentType::OneOnOne;
     }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Scheduling\Infrastructure\Console;
 
 use App\Scheduling\Application\Command\ImportLessons\LessonRow;
-use App\Scheduling\Application\Command\ImportLessons\LessonRowCollection;
 use App\Scheduling\Application\Port\LessonFileParser;
 use App\Scheduling\Domain\Enum\PaymentStatus;
 use App\Scheduling\Domain\Enum\Status;

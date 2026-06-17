@@ -26,6 +26,7 @@
             <directory>tests/Scheduling/Infrastructure/Parser</directory>
             <directory>tests/Scheduling/Application</directory>
             <directory>tests/Shared</directory>
+            <directory>tests/Scheduling/Domain</directory>
         </testsuite>
         <testsuite name="acceptance">
             <directory>tests/Package/Acceptance</directory>
@@ -33,6 +34,8 @@
             <directory>tests/Student/Infrastructure/Projection</directory>
             <directory>tests/Student/Infrastructure/Query</directory>
             <directory>tests/Scheduling/Infrastructure/Console</directory>
+            <directory>tests/Scheduling/Infrastructure/Query</directory>
+            <directory>tests/Scheduling/Acceptance</directory>
         </testsuite>
     </testsuites>
 

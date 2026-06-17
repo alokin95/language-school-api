@@ -144,9 +144,12 @@ final class LessonTest extends TestCase
     public function testStandaloneUsesSystemStandaloneByDefault(): void
     {
         $lesson = Lesson::standalone(
-            $this->makeId(), $this->makeSchedule(),
+            $this->makeId(),
+            $this->makeSchedule(),
             'system_standalone',
-            $this->makeAmount(), PaymentStatus::Unpaid, Status::Scheduled,
+            $this->makeAmount(),
+            PaymentStatus::Unpaid,
+            Status::Scheduled,
         );
 
         self::assertSame('system_standalone', $lesson->packageTemplateId);
@@ -155,9 +158,13 @@ final class LessonTest extends TestCase
     public function testForEngagementSnapshotsPackageTemplateId(): void
     {
         $lesson = Lesson::forEngagement(
-            $this->makeId(), $this->makeSchedule(),
-            'eng-1', 'tpl_99',
-            $this->makeAmount(), PaymentStatus::NotApplicable, Status::Scheduled,
+            $this->makeId(),
+            $this->makeSchedule(),
+            'eng-1',
+            'tpl_99',
+            $this->makeAmount(),
+            PaymentStatus::NotApplicable,
+            Status::Scheduled,
         );
 
         self::assertSame('tpl_99', $lesson->packageTemplateId);
@@ -168,9 +175,12 @@ final class LessonTest extends TestCase
     public function testStandaloneHasNoEngagement(): void
     {
         $lesson = Lesson::standalone(
-            $this->makeId(), $this->makeSchedule(),
+            $this->makeId(),
+            $this->makeSchedule(),
             'system_standalone',
-            $this->makeAmount(), PaymentStatus::Unpaid, Status::Scheduled,
+            $this->makeAmount(),
+            PaymentStatus::Unpaid,
+            Status::Scheduled,
         );
 
         self::assertNull($lesson->engagementId);
@@ -179,9 +189,13 @@ final class LessonTest extends TestCase
     public function testForEngagementHasEngagementId(): void
     {
         $lesson = Lesson::forEngagement(
-            $this->makeId(), $this->makeSchedule(),
-            'eng-abc', 'tpl_01',
-            $this->makeAmount(), PaymentStatus::NotApplicable, Status::Scheduled,
+            $this->makeId(),
+            $this->makeSchedule(),
+            'eng-abc',
+            'tpl_01',
+            $this->makeAmount(),
+            PaymentStatus::NotApplicable,
+            Status::Scheduled,
         );
 
         self::assertNotNull($lesson->engagementId);
