@@ -8,11 +8,13 @@ use App\Scheduling\Application\Port\LessonImportLedger;
 use App\Scheduling\Application\Port\ParticipantImportResolver;
 use App\Scheduling\Domain\Entity\Lesson;
 use App\Scheduling\Domain\Repository\LessonRepository;
+use App\Scheduling\Domain\ValueObject\LessonSchedule;
 use App\Scheduling\Domain\ValueObject\ParticipantId;
 use App\Shared\Application\Command\CommandHandlerInterface;
 use App\Shared\Application\Event\EventDispatcher;
 use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\ValueObject\Money;
+use DateTimeZone;
 
 readonly class ImportLessonsHandler implements CommandHandlerInterface
 {
@@ -49,7 +51,7 @@ readonly class ImportLessonsHandler implements CommandHandlerInterface
 
             $lesson = Lesson::import(
                 $this->lessonRepository->getNextId(),
-                $row->date,
+                new LessonSchedule($row->date, null, new DateTimeZone('Europe/Belgrade')),
                 $participantId,
                 $row->participantName,
                 new Money($row->amountCents, Currency::RSD),

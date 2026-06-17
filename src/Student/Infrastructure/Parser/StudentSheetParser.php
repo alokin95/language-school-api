@@ -6,13 +6,18 @@ namespace App\Student\Infrastructure\Parser;
 
 use App\Student\Application\Port\StudentFileParser;
 use Generator;
+use OpenSpout\Common\Exception\IOException;
+use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 
 final readonly class StudentSheetParser implements StudentFileParser
 {
     private const string SHEET_NAME = 'Učenici';
 
-    /** @return Generator<string> */
+    /**
+     * @throws IOException
+     * @throws ReaderNotOpenedException
+     */
     public function parse(string $filePath): Generator
     {
         $reader = new Reader();

@@ -35,7 +35,7 @@ readonly class ImportStudentsHandler implements CommandHandlerInterface
 
             $existing = $this->studentRepository->searchBy($criteria);
 
-            foreach ($existing as $_) {
+            foreach ($existing as $ignored) {
                 continue 2;
             }
 

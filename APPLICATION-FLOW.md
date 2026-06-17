@@ -95,6 +95,9 @@ Imports student and lesson data from the `Evidencija časova.xlsx` Excel file. T
 ```
 bin/console parliamo:import-lessons <file.xlsx> [--dry-run]
                 │
+                │   [TransactionManager opens a single outer transaction]
+                │   [DoctrineTransactionalMiddleware detects it and acts as pass-through for both phases]
+                │
                 ├── PHASE 1: students
                 │     StudentSheetParser.parse(file)  [implements StudentFileParser port]
                 │           finds sheet "Učenici", yields normalized full names
@@ -111,32 +114,35 @@ bin/console parliamo:import-lessons <file.xlsx> [--dry-run]
                 │                       └── Student::import() + save + dispatch StudentImported
                 │                             → StudentProjection writes student_read_model
                 │
-                └── PHASE 2: lessons
-                      LessonSheetParser.parse(file)  [implements LessonFileParser port]
-                            finds sheet "Časovi", yields LessonRow DTOs
-                            (participant name title-cased at parse time)
-                                  │
-                                  ▼
-                            MessageBus.handle(ImportLessons)
-                                  │
-                                  ▼
-                            ImportLessonsHandler
-                                  ├── ParticipantImportResolver.resolveAll(names)
-                                  │     [ACL: DoctrineParticipantImportResolver in Student BC]
-                                  │     ├── searchBy(firstName + lastName) for each name
-                                  │     ├── found → added to ParticipantIdMap
-                                  │     └── not found → omitted (lesson will be skipped)
-                                  │
-                                  └── for each LessonRow:
-                                        ├── resolveId(participantName) → null → skip
-                                        ├── track occurrence count for (date, participantId)
-                                        ├── LessonImportLedger.hasBeenImported(date, id, occurrence) → skip
-                                        ├── Lesson::import(...)
-                                        └── if !dryRun:
-                                              ├── repository.save(lesson)
-                                              ├── LessonImportLedger.record(date, id, occurrence)
-                                              └── dispatch LessonImported event
-                                                    [DoctrineTransactionalMiddleware flushes + commits]
+                ├── [em->flush() — students written to DB within transaction so resolver can find them]
+                │
+                ├── PHASE 2: lessons
+                │     LessonSheetParser.parse(file)  [implements LessonFileParser port]
+                │           finds sheet "Časovi", yields LessonRow DTOs
+                │           (participant name title-cased at parse time)
+                │                 │
+                │                 ▼
+                │           MessageBus.handle(ImportLessons)
+                │                 │
+                │                 ▼
+                │           ImportLessonsHandler
+                │                 ├── ParticipantImportResolver.resolveAll(names)
+                │                 │     [ACL: DoctrineParticipantImportResolver in Student BC]
+                │                 │     ├── searchBy(firstName + lastName) for each name
+                │                 │     ├── found → added to ParticipantIdMap
+                │                 │     └── not found → omitted (lesson will be skipped)
+                │                 │
+                │                 └── for each LessonRow:
+                │                       ├── resolveId(participantName) → null → skip
+                │                       ├── track occurrence count for (date, participantId)
+                │                       ├── LessonImportLedger.hasBeenImported(date, id, occurrence) → skip
+                │                       ├── Lesson::import(LessonSchedule(date, time=null, tz=Europe/Belgrade), ...)
+                │                       └── if !dryRun:
+                │                             ├── repository.save(lesson)
+                │                             └── LessonImportLedger.record(date, id, occurrence)
+                │
+                └── [TransactionManager: flush + commit — or rollback if either phase threw]
+                      If lesson import fails, student creation is also rolled back.
 
 Output table:
   Students created | N

@@ -11,6 +11,8 @@ use App\Scheduling\Domain\Enum\Status;
 use DateTime;
 use DateTimeImmutable;
 use Generator;
+use OpenSpout\Common\Exception\IOException;
+use OpenSpout\Reader\Exception\ReaderNotOpenedException;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Reader\XLSX\Sheet;
 use RuntimeException;
@@ -23,7 +25,12 @@ final readonly class LessonSheetParser implements LessonFileParser
 {
     private const string SHEET_NAME = 'Časovi';
 
-    /** @return Generator<LessonRow> */
+    /**
+     * @return Generator<LessonRow>
+     *
+     * @throws ReaderNotOpenedException
+     * @throws IOException
+     */
     public function parse(string $filePath): Generator
     {
         $reader = new Reader();
@@ -36,6 +43,9 @@ final readonly class LessonSheetParser implements LessonFileParser
         }
     }
 
+    /**
+     * @throws ReaderNotOpenedException
+     */
     private function findSheet(Reader $reader): Sheet
     {
         foreach ($reader->getSheetIterator() as $sheet) {

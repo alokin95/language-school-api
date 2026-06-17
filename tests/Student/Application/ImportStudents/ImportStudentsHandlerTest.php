@@ -26,7 +26,9 @@ final class ImportStudentsHandlerTest extends TestCase
             $this->repo,
             $this->repo,
             new class implements EventDispatcher {
-                public function dispatch(object $event): void {}
+                public function dispatch(object $event): void
+                {
+                }
             },
         );
     }

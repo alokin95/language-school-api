@@ -9,12 +9,15 @@ use App\Shared\Application\Command\CommandDispatchException;
 use Symfony\Component\Messenger\Exception\ExceptionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
-final class SymfonyCommandBus implements CommandBus
+final readonly class SymfonyCommandBus implements CommandBus
 {
-    public function __construct(private readonly MessageBusInterface $messageBus)
+    public function __construct(private MessageBusInterface $messageBus)
     {
     }
 
+    /**
+     * @throws CommandDispatchException
+     */
     public function dispatch(object $command): void
     {
         try {

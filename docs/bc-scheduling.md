@@ -10,7 +10,7 @@ Responsible for **lessons** — scheduling, status, and payment tracking. This c
 
 A lesson represents a single teaching session. It has:
 
-- **Date** — when the lesson took place.
+- **Schedule** — a `LessonSchedule` value object (see below).
 - **Participant ID** — an opaque UUID reference to the Student BC. Never a name, never a Student entity.
 - **Amount** — monetary value of the lesson.
 - **Payment status** — whether the lesson has been paid (`paid`, `unpaid`, or `na` for engagement-billed lessons).
@@ -22,11 +22,30 @@ A lesson never stores the student's name. Names are resolved at query time via a
 
 Names can change. Storing them on lessons would require updating thousands of records whenever a student profile is updated. The Scheduling domain has no business logic that depends on a name — it only needs to know *who* (by ID) attended.
 
+### LessonSchedule (value object)
+
+Encapsulates when a lesson takes place:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `date` | `DateTimeImmutable` | Calendar date of the lesson |
+| `time` | `?string` | Start time as `"HH:MM"`, or `null` when unknown |
+| `timezone` | `DateTimeZone` | Timezone of the lesson location |
+
+Stored as a single JSON column (`lesson_schedule` Doctrine type):
+```json
+{"date": "2025-10-15", "time": "10:30", "tz": "Europe/Belgrade"}
+```
+
+Lessons imported from the historical Excel file always have `time = null` and `timezone = Europe/Belgrade`.
+
 ---
 
 ## Import flow (console command)
 
 Historical lesson data is imported via `parliamo:import-lessons`. See `APPLICATION-FLOW.md` — Flow 3 for the full two-phase flow.
+
+The entire import (students + lessons) is atomic — both phases share a single database transaction managed by the `TransactionManager` port. If lesson import fails after students were created, the student creation is rolled back. See `bc-shared.md` for how `TransactionManager` interacts with `DoctrineTransactionalMiddleware`.
 
 The Scheduling BC's role in the import:
 

@@ -7,6 +7,7 @@ namespace App\Shared\Infrastructure\Command\Middleware;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Exception\ExceptionInterface;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
 use Symfony\Component\Messenger\Middleware\StackInterface;
 use Throwable;
@@ -19,6 +20,10 @@ readonly class DoctrineTransactionalMiddleware implements MiddlewareInterface
     ) {
     }
 
+    /**
+     * @throws Throwable
+     * @throws ExceptionInterface
+     */
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
     {
         if ($this->connection->isTransactionActive()) {

@@ -10,10 +10,10 @@ use IteratorAggregate;
 
 use function count;
 
-final class StringCollection implements IteratorAggregate, Countable
+final readonly class StringCollection implements IteratorAggregate, Countable
 {
     /** @param string[] $items */
-    public function __construct(private readonly array $items = [])
+    public function __construct(private array $items = [])
     {
     }
 

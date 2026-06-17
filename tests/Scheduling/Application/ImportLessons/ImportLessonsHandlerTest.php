@@ -47,7 +47,9 @@ final class ImportLessonsHandlerTest extends TestCase
         }
 
         return new class($idMap) implements ParticipantImportResolver {
-            public function __construct(private readonly ParticipantIdMap $idMap) {}
+            public function __construct(private readonly ParticipantIdMap $idMap)
+            {
+            }
 
             public function resolveAll(StringCollection $names): ParticipantIdMap
             {
@@ -59,7 +61,9 @@ final class ImportLessonsHandlerTest extends TestCase
     private function nullDispatcher(): EventDispatcher
     {
         return new class implements EventDispatcher {
-            public function dispatch(object $event): void {}
+            public function dispatch(object $event): void
+            {
+            }
         };
     }
 
