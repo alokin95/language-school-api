@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Scheduling\Infrastructure\Doctrine\Types;
 
 use App\Scheduling\Domain\ValueObject\LessonSchedule;
+use DateInvalidTimeZoneException;
+use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
@@ -25,8 +27,8 @@ class LessonScheduleType extends Type
     }
 
     /**
-     * @throws \DateMalformedStringException
-     * @throws \DateInvalidTimeZoneException
+     * @throws DateMalformedStringException
+     * @throws DateInvalidTimeZoneException
      */
     public function convertToPHPValue($value, AbstractPlatform $platform): ?LessonSchedule
     {

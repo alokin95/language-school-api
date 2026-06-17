@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Scheduling\Application\Command\ImportLessons;
 
-use App\Shared\Domain\Collection\StringCollection;
 use ArrayIterator;
 use Countable;
 use IteratorAggregate;
@@ -22,15 +21,6 @@ final readonly class LessonRowCollection implements IteratorAggregate, Countable
     public static function fromArray(array $items): self
     {
         return new self($items);
-    }
-
-    public function participantNames(): StringCollection
-    {
-        return StringCollection::fromArray(
-            array_values(array_unique(
-                array_map(static fn (LessonRow $row) => $row->participantName, $this->items),
-            )),
-        );
     }
 
     /** @return ArrayIterator<int, LessonRow> */

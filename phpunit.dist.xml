@@ -32,6 +32,7 @@
             <directory>tests/Package/Infrastructure/Doctrine</directory>
             <directory>tests/Student/Infrastructure/Projection</directory>
             <directory>tests/Student/Infrastructure/Query</directory>
+            <directory>tests/Scheduling/Infrastructure/Console</directory>
         </testsuite>
     </testsuites>
 

@@ -30,12 +30,4 @@ class DoctrineLessonRepository extends ServiceEntityRepository implements Lesson
     {
         return new LessonId(Ulid::generate());
     }
-
-    public function countAll(): int
-    {
-        return (int) $this->createQueryBuilder('l')
-            ->select('COUNT(l.id)')
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
 }

@@ -12,6 +12,4 @@ interface LessonRepository
     public function save(Lesson $lesson): void;
 
     public function getNextId(): LessonId;
-
-    public function countAll(): int;
 }

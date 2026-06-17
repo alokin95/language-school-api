@@ -10,7 +10,6 @@ doctrine:
             money: App\Shared\Infrastructure\Doctrine\Types\MoneyType
             installment_plan: App\Package\Infrastructure\Doctrine\Types\InstallmentPlanType
             lesson_id: App\Scheduling\Infrastructure\Doctrine\Types\LessonIdType
-            participant_id: App\Scheduling\Infrastructure\Doctrine\Types\ParticipantIdType
             lesson_schedule: App\Scheduling\Infrastructure\Doctrine\Types\LessonScheduleType
 
         # IMPORTANT: You MUST configure your server version,

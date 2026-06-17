@@ -7,10 +7,8 @@ namespace App\Tests\Scheduling\Domain\Entity;
 use App\Scheduling\Domain\Entity\Lesson;
 use App\Scheduling\Domain\Enum\PaymentStatus;
 use App\Scheduling\Domain\Enum\Status;
-use App\Scheduling\Domain\Event\LessonImported;
 use App\Scheduling\Domain\ValueObject\LessonId;
 use App\Scheduling\Domain\ValueObject\LessonSchedule;
-use App\Scheduling\Domain\ValueObject\ParticipantId;
 use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\ValueObject\Money;
@@ -27,65 +25,166 @@ final class LessonTest extends TestCase
         DomainEvent::setClock(new FixedClock());
     }
 
+    private function makeId(): LessonId
+    {
+        return new LessonId(Ulid::generate());
+    }
+
     private function makeSchedule(string $date = '2025-10-15', ?string $time = null): LessonSchedule
     {
         return new LessonSchedule(new DateTimeImmutable($date), $time, new DateTimeZone('Europe/Belgrade'));
     }
 
-    public function testImportSetsAllFields(): void
+    private function makeAmount(): Money
     {
-        $id = new LessonId(Ulid::generate());
-        $schedule = $this->makeSchedule('2025-10-15', '10:30');
-        $participantId = new ParticipantId('student-abc');
-        $amount = new Money(2000, Currency::RSD);
+        return new Money(2000, Currency::RSD);
+    }
 
-        $lesson = Lesson::import($id, $schedule, $participantId, 'Ana Marković', $amount, PaymentStatus::Paid, Status::Completed);
+    // ─── standalone() ────────────────────────────────────────────
+
+    public function testStandaloneSetsAllFields(): void
+    {
+        $id = $this->makeId();
+        $schedule = $this->makeSchedule('2025-10-15', '10:30');
+        $amount = $this->makeAmount();
+
+        $lesson = Lesson::standalone($id, $schedule, 'system_standalone', $amount, PaymentStatus::Unpaid, Status::Scheduled);
 
         self::assertTrue($lesson->id->equals($id));
         self::assertSame('2025-10-15', $lesson->schedule->date->format('Y-m-d'));
         self::assertSame('10:30', $lesson->schedule->time);
         self::assertSame('Europe/Belgrade', $lesson->schedule->timezone->getName());
         self::assertTrue($lesson->amount->equals($amount));
-        self::assertSame(PaymentStatus::Paid, $lesson->paymentStatus);
-        self::assertSame(Status::Completed, $lesson->status);
-        self::assertSame('student-abc', $lesson->participantId->value);
+        self::assertSame(PaymentStatus::Unpaid, $lesson->paymentStatus);
+        self::assertSame(Status::Scheduled, $lesson->status);
+        self::assertSame('system_standalone', $lesson->packageTemplateId);
+        self::assertNull($lesson->engagementId);
     }
 
-    public function testImportWithNullTime(): void
+    public function testStandaloneWithCustomPackage(): void
     {
-        $schedule = $this->makeSchedule('2025-10-15', null);
-        $lesson = Lesson::import(
-            new LessonId(Ulid::generate()),
-            $schedule,
-            new ParticipantId('student-abc'),
-            'Ana Marković',
-            new Money(2000, Currency::RSD),
+        $lesson = Lesson::standalone(
+            $this->makeId(),
+            $this->makeSchedule(),
+            'tpl_01',
+            $this->makeAmount(),
             PaymentStatus::Paid,
-            Status::Completed,
+            Status::Held,
+        );
+
+        self::assertSame('tpl_01', $lesson->packageTemplateId);
+        self::assertNull($lesson->engagementId);
+    }
+
+    public function testStandaloneWithNullTime(): void
+    {
+        $lesson = Lesson::standalone(
+            $this->makeId(),
+            $this->makeSchedule('2025-10-15', null),
+            'system_standalone',
+            $this->makeAmount(),
+            PaymentStatus::Unpaid,
+            Status::Scheduled,
         );
 
         self::assertNull($lesson->schedule->time);
     }
 
-    public function testImportRecordsLessonImportedEvent(): void
+    public function testStandaloneFiresNoEvents(): void
     {
-        $lesson = Lesson::import(
-            new LessonId(Ulid::generate()),
+        $lesson = Lesson::standalone(
+            $this->makeId(),
             $this->makeSchedule(),
-            new ParticipantId('student-abc'),
-            'Ana Marković',
-            new Money(2000, Currency::RSD),
-            PaymentStatus::Paid,
-            Status::Completed,
+            'system_standalone',
+            $this->makeAmount(),
+            PaymentStatus::Unpaid,
+            Status::Scheduled,
         );
 
-        $events = $lesson->fireEvents();
-        self::assertCount(1, $events);
+        self::assertCount(0, $lesson->fireEvents());
+    }
 
-        /** @var LessonImported $event */
-        $event = $events[0];
-        self::assertInstanceOf(LessonImported::class, $event);
-        self::assertSame('Ana Marković', $event->participantName);
-        self::assertSame('2025-10-15', $event->schedule->date->format('Y-m-d'));
+    // ─── forEngagement() ─────────────────────────────────────────
+
+    public function testForEngagementSetsAllFields(): void
+    {
+        $id = $this->makeId();
+        $schedule = $this->makeSchedule('2025-11-01', '17:00');
+        $amount = $this->makeAmount();
+
+        $lesson = Lesson::forEngagement($id, $schedule, 'eng-xyz', 'tpl_02', $amount, PaymentStatus::NotApplicable, Status::Scheduled);
+
+        self::assertTrue($lesson->id->equals($id));
+        self::assertSame('2025-11-01', $lesson->schedule->date->format('Y-m-d'));
+        self::assertSame('17:00', $lesson->schedule->time);
+        self::assertTrue($lesson->amount->equals($amount));
+        self::assertSame(PaymentStatus::NotApplicable, $lesson->paymentStatus);
+        self::assertSame(Status::Scheduled, $lesson->status);
+        self::assertSame('eng-xyz', $lesson->engagementId);
+        self::assertSame('tpl_02', $lesson->packageTemplateId);
+    }
+
+    public function testForEngagementFiresNoEvents(): void
+    {
+        $lesson = Lesson::forEngagement(
+            $this->makeId(),
+            $this->makeSchedule(),
+            'eng-xyz',
+            'tpl_02',
+            $this->makeAmount(),
+            PaymentStatus::NotApplicable,
+            Status::Scheduled,
+        );
+
+        self::assertCount(0, $lesson->fireEvents());
+    }
+
+    // ─── packageTemplateId snapshot ──────────────────────────────
+
+    public function testStandaloneUsesSystemStandaloneByDefault(): void
+    {
+        $lesson = Lesson::standalone(
+            $this->makeId(), $this->makeSchedule(),
+            'system_standalone',
+            $this->makeAmount(), PaymentStatus::Unpaid, Status::Scheduled,
+        );
+
+        self::assertSame('system_standalone', $lesson->packageTemplateId);
+    }
+
+    public function testForEngagementSnapshotsPackageTemplateId(): void
+    {
+        $lesson = Lesson::forEngagement(
+            $this->makeId(), $this->makeSchedule(),
+            'eng-1', 'tpl_99',
+            $this->makeAmount(), PaymentStatus::NotApplicable, Status::Scheduled,
+        );
+
+        self::assertSame('tpl_99', $lesson->packageTemplateId);
+    }
+
+    // ─── participant ownership ────────────────────────────────────
+
+    public function testStandaloneHasNoEngagement(): void
+    {
+        $lesson = Lesson::standalone(
+            $this->makeId(), $this->makeSchedule(),
+            'system_standalone',
+            $this->makeAmount(), PaymentStatus::Unpaid, Status::Scheduled,
+        );
+
+        self::assertNull($lesson->engagementId);
+    }
+
+    public function testForEngagementHasEngagementId(): void
+    {
+        $lesson = Lesson::forEngagement(
+            $this->makeId(), $this->makeSchedule(),
+            'eng-abc', 'tpl_01',
+            $this->makeAmount(), PaymentStatus::NotApplicable, Status::Scheduled,
+        );
+
+        self::assertNotNull($lesson->engagementId);
+        self::assertSame('eng-abc', $lesson->engagementId);
     }
 }
