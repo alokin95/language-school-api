@@ -42,10 +42,18 @@ class LessonScheduleType extends Type
             return null;
         }
 
+        $date = $data['date'] ?? null;
+        $time = $data['time'] ?? null;
+        $tz = $data['tz'] ?? null;
+
+        if (!is_string($date) || !is_string($tz)) {
+            return null;
+        }
+
         return new LessonSchedule(
-            new DateTimeImmutable($data['date']),
-            $data['time'] ?? null,
-            new DateTimeZone($data['tz']),
+            new DateTimeImmutable($date),
+            is_string($time) ? $time : null,
+            new DateTimeZone($tz),
         );
     }
 

@@ -34,13 +34,24 @@ class MoneyType extends Type
         }
 
         $data = json_decode($value, true);
-        if (!$data || !is_array($data)) {
+        if (!is_array($data)) {
+            return null;
+        }
+
+        $amount = $data['amount'] ?? null;
+        $currency = $data['currency'] ?? null;
+
+        if (!is_int($amount) && !is_string($amount)) {
+            return null;
+        }
+
+        if (!is_string($currency) && !is_int($currency)) {
             return null;
         }
 
         return new Money(
-            (int) $data['amount'],
-            Currency::from($data['currency']),
+            (int) $amount,
+            Currency::from((string) $currency),
         );
     }
 

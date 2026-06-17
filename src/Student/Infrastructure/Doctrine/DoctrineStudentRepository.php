@@ -40,7 +40,10 @@ class DoctrineStudentRepository extends ServiceEntityRepository implements Stude
             $this->specificationResolver->apply($qb, $criteria, 's');
         }
 
-        return new Students($qb->getQuery()->getResult());
+        /** @var Student[] $students */
+        $students = $qb->getQuery()->getResult();
+
+        return new Students($students);
     }
 
     public function countAll(): int

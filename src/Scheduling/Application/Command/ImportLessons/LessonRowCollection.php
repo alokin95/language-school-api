@@ -10,6 +10,7 @@ use IteratorAggregate;
 
 use function count;
 
+/** @implements IteratorAggregate<int, LessonRow> */
 final readonly class LessonRowCollection implements IteratorAggregate, Countable
 {
     /** @param LessonRow[] $items */

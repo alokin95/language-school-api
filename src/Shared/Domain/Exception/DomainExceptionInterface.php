@@ -8,6 +8,6 @@ interface DomainExceptionInterface
 {
     public string $translationKey { get; }
 
-    /** @return array<string, scalar> */
+    /** @var array<string, scalar> */
     public array $parameters { get; }
 }

@@ -8,11 +8,11 @@ use App\Scheduling\Application\Command\ImportLessons\LessonRowCollection;
 use App\Scheduling\Application\Port\LessonFileParser;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
+use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Uid\Ulid;
@@ -34,21 +34,18 @@ final class ImportLessonsCommand extends Command
         parent::__construct();
     }
 
-    protected function configure(): void
-    {
-        $this
-            ->addArgument('filepath', InputArgument::REQUIRED, 'Path to the Excel file.')
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Parse and preview without persisting.');
-    }
-
     /**
      * @throws Exception
      */
-    protected function execute(InputInterface $input, OutputInterface $output): int
-    {
+    public function __invoke(
+        InputInterface $input,
+        OutputInterface $output,
+        #[Argument(description: 'Path to the Excel file.')]
+        string $filepath,
+        #[Option(description: 'Parse and preview without persisting.')]
+        bool $dryRun = false,
+    ): int {
         $io = new SymfonyStyle($input, $output);
-        $filepath = (string) $input->getArgument('filepath');
-        $dryRun = (bool) $input->getOption('dry-run');
 
         if (!file_exists($filepath)) {
             $io->error(sprintf('File not found: %s', $filepath));
@@ -117,15 +114,15 @@ final class ImportLessonsCommand extends Command
             }
 
             $this->connection->insert('lessons_draft', [
-                'id'             => Ulid::generate(),
+                'id' => Ulid::generate(),
                 'student_draft_id' => $draftId,
-                'date'           => $dateStr,
-                'time'           => null,
-                'amount'         => $row->amountCents,
-                'currency'       => 'RSD',
-                'lesson_status'  => $row->status->value,
+                'date' => $dateStr,
+                'time' => null,
+                'amount' => $row->amountCents,
+                'currency' => 'RSD',
+                'lesson_status' => $row->status->value,
                 'payment_status' => $row->paymentStatus->value,
-                'status'         => 'pending',
+                'status' => 'pending',
             ]);
 
             ++$lessonsCreated;
@@ -152,17 +149,17 @@ final class ImportLessonsCommand extends Command
             [$rawName],
         );
 
-        if ($existing !== false) {
-            $cache[$rawName] = (string) $existing;
+        if (is_string($existing)) {
+            $cache[$rawName] = $existing;
 
             return $cache[$rawName];
         }
 
         $id = Ulid::generate();
         $this->connection->insert('students_draft', [
-            'id'       => $id,
+            'id' => $id,
             'raw_name' => $rawName,
-            'status'   => 'pending',
+            'status' => 'pending',
         ]);
         ++$draftsCreated;
         $cache[$rawName] = $id;

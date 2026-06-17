@@ -36,16 +36,36 @@ class InstallmentPlanType extends Type
         }
 
         $data = json_decode($value, true);
-        if (!$data || !is_array($data)) {
+        if (!is_array($data)) {
+            return null;
+        }
+
+        $everyN = $data['everyN'] ?? null;
+        $unit = $data['unit'] ?? null;
+        $money = $data['money'] ?? null;
+
+        if ((!is_int($everyN) && !is_string($everyN))
+            || (!is_int($unit) && !is_string($unit))
+            || !is_array($money)
+        ) {
+            return null;
+        }
+
+        $amount = $money['amount'] ?? null;
+        $currency = $money['currency'] ?? null;
+
+        if ((!is_int($amount) && !is_string($amount))
+            || (!is_int($currency) && !is_string($currency))
+        ) {
             return null;
         }
 
         return new InstallmentPlan(
-            (int) $data['everyN'],
-            InstallmentUnit::from($data['unit']),
+            (int) $everyN,
+            InstallmentUnit::from($unit),
             new Money(
-                (int) $data['money']['amount'],
-                Currency::from($data['money']['currency']),
+                (int) $amount,
+                Currency::from((string) $currency),
             ),
         );
     }
@@ -63,7 +83,7 @@ class InstallmentPlanType extends Type
                 'amount' => $value->money->amount,
                 'currency' => $value->money->currency->value,
             ],
-        ]);
+        ]) ?: null;
     }
 
     public function getName(): string
