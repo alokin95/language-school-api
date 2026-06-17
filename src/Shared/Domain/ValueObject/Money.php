@@ -20,9 +20,4 @@ readonly class Money
     {
         return $this->amount === $other->amount && $this->currency === $other->currency;
     }
-
-    public static function from(self $money): self
-    {
-        return new self($money->amount, $money->currency);
-    }
 }

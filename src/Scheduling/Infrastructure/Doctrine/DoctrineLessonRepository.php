@@ -8,7 +8,6 @@ use App\Scheduling\Domain\Entity\Lesson;
 use App\Scheduling\Domain\Repository\LessonRepository;
 use App\Scheduling\Domain\ValueObject\LessonId;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Ulid;
 
@@ -17,16 +16,14 @@ use Symfony\Component\Uid\Ulid;
  */
 class DoctrineLessonRepository extends ServiceEntityRepository implements LessonRepository
 {
-    public function __construct(
-        ManagerRegistry $registry,
-        private readonly EntityManagerInterface $entityManager,
-    ) {
+    public function __construct(ManagerRegistry $registry)
+    {
         parent::__construct($registry, Lesson::class);
     }
 
     public function save(Lesson $lesson): void
     {
-        $this->entityManager->persist($lesson);
+        $this->getEntityManager()->persist($lesson);
     }
 
     public function getNextId(): LessonId

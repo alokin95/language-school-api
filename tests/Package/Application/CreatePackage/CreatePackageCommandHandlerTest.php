@@ -10,6 +10,7 @@ use App\Package\Domain\Enum\InstallmentUnit;
 use App\Package\Domain\Enum\PricingModel;
 use App\Package\Domain\Exception\PackageNameAlreadyExistsException;
 use App\Package\Domain\ValueObject\PackageId;
+use App\Shared\Application\Event\EventDispatcher;
 use App\Shared\Domain\Enum\Currency;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Tests\Package\Infrastructure\InMemory\InMemoryPackageRepository;
@@ -28,7 +29,12 @@ class CreatePackageCommandHandlerTest extends TestCase
     {
         $this->repository = new InMemoryPackageRepository();
         DomainEvent::setClock(new FixedClock());
-        $this->handler = new CreatePackageHandler($this->repository);
+        $nullDispatcher = new class implements EventDispatcher {
+            public function dispatch(object $event): void
+            {
+            }
+        };
+        $this->handler = new CreatePackageHandler($this->repository, $nullDispatcher);
     }
 
     public function testCreatesPackageWithFlatRateAndInstallment(): void

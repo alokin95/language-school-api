@@ -11,23 +11,31 @@ This is a **REST API** consumed exclusively by the `parliamo-admin` frontend (a 
 ```
 [parliamo-admin SPA]  ──HTTP──►  [language-school-api]  ──►  [MySQL database]
   localhost:5173                    localhost:8000
+
+[CLI]  ──────────────────────────►  [language-school-api]  ──►  [MySQL database]
+         bin/console parliamo:*
 ```
 
 The SPA communicates through a Vite dev proxy: all `/api/*` requests from the browser are forwarded transparently to `http://127.0.0.1:8000`.
 
 ---
 
-## All routes
+## All HTTP routes
 
 | Method | Route | Description |
 |--------|-------|-------------|
 | `POST` | `/api/students` | Create a single student |
-| `GET` | `/api/students/{id}` | Fetch one student by UUID |
-| `POST` | `/api/students/import/preview` | Preview an XLS student import (streaming, read-only) |
-| `POST` | `/api/students/import` | Confirm and persist a student import |
+| `GET` | `/api/students/{id}` | Fetch one student by UUID (stub — returns 501) |
 | `POST` | `/api/packages` | Create a package template |
-| `POST` | `/api/lessons/import/preview` | Preview an XLS lesson import (streaming, read-only) |
-| `POST` | `/api/lessons/import` | Confirm and persist a lesson import |
+| `GET` | `/api/packages/{id}` | Fetch one package by UUID (stub — returns 501) |
+
+---
+
+## All console commands
+
+| Command | Description |
+|---------|-------------|
+| `parliamo:import-lessons` | Import historical lessons from an Excel file |
 
 ---
 
@@ -44,9 +52,10 @@ SPA  ──POST /api/students──►  CreateStudentController
                                    ▼
                               CreateStudentHandler
                                    │
-                                   ├── check for duplicate name (StudentRepository.existsByName)
                                    ├── Student::create(...)
-                                   └── repository.save(student)
+                                   ├── repository.save(student)  [persist]
+                                   └── dispatch StudentCreated event
+                                         → StudentProjection writes student_read_model
                                          [DoctrineTransactionalMiddleware flushes + commits]
 
 ◄── 201 Created  { "id": "<uuid>" }
@@ -54,109 +63,7 @@ SPA  ──POST /api/students──►  CreateStudentController
 
 ---
 
-## Flow 2 — Two-phase student import (Preview → Confirm)
-
-The admin uploads an `.xlsx` file with student names. The UI shows a preview, lets the admin edit rows, then confirms.
-
-### Step 1 — Preview (read-only)
-
-```
-SPA  ──POST /api/students/import/preview  (multipart, file)──►  PreviewStudentsImportController
-                                                                      │
-                                                                      ▼
-                                                                 QueryBus.query(PreviewStudentsImport)
-                                                                      │
-                                                                      ▼
-                                                                 PreviewStudentsImportHandler
-                                                                      │
-                                                                      ├── parse .xlsx rows (XlsFileParser)
-                                                                      ├── batch DB lookup: which names already exist?
-                                                                      └── yield PreviewRowReadModel per row
-
-◄── 200 StreamedJsonResponse  { "data": [ { firstName, lastName, alreadyExists }, ... ] }
-```
-
-Response is streamed — rows arrive as they are parsed. No database writes happen here.
-
-### Step 2 — Confirm
-
-The SPA sends back the (possibly edited) rows. The API re-validates and creates only genuinely new students.
-
-```
-SPA  ──POST /api/students/import  (JSON body: [{ firstName, lastName }, ...])──►  ConfirmStudentsImportController
-                                                                                        │
-                                                                                        ▼
-                                                                                   CommandBus.dispatch(ConfirmStudentsImport)
-                                                                                        │
-                                                                                        ▼
-                                                                                   ConfirmStudentsImportHandler
-                                                                                        │
-                                                                                        ├── re-query DB for existing names (does NOT trust preview result)
-                                                                                        ├── skip duplicates within payload
-                                                                                        ├── create Student aggregates for new names
-                                                                                        └── repository.save() for each new student
-                                                                                              [DoctrineTransactionalMiddleware flushes + commits atomically]
-
-◄── 201 Created  []
-```
-
-**Important:** Confirm is idempotent — submitting the same name twice never errors; it just skips.
-
----
-
-## Flow 3 — Two-phase lesson import (Preview → Confirm)
-
-The admin uploads an `.xlsx` file with lesson records. Identical two-phase pattern to student import.
-
-### Step 1 — Preview (read-only)
-
-```
-SPA  ──POST /api/lessons/import/preview  (multipart, file)──►  PreviewLessonsImportController
-                                                                     │
-                                                                     ▼
-                                                                QueryBus.query(PreviewLessonsImport)
-                                                                     │
-                                                                     ▼
-                                                                PreviewLessonsImportHandler
-                                                                     │
-                                                                     ├── parse .xlsx rows (XlsFileParser)
-                                                                     │     each row: date, full name, status, payment status, amount
-                                                                     ├── buffer 100 rows at a time
-                                                                     ├── batch DB lookup: resolve names → participant UUIDs (ParticipantResolver)
-                                                                     └── yield PreviewRowReadModel per row
-                                                                           { isValid, errorCode|null, date|null, firstName|null, lastName|null,
-                                                                             status|null, paymentStatus|null, amountPaid|null, participantId|null, rawRow }
-
-◄── 200 StreamedJsonResponse  { "data": [ ... ] }
-```
-
-`participantId: null` on a valid row means the student was not found in the system — they will be created on Confirm.
-
-Invalid rows (`isValid: false`) are yielded immediately with an `errorCode` (machine-readable translation key). **Partial parse data is included**: fields that were successfully parsed before the error point are populated; fields the parser never reached are `null`. The frontend uses this to pre-fill inline correction inputs. They appear before their neighbouring valid rows in the stream because valid rows are buffered for batch resolution.
-
-### Step 2 — Confirm
-
-```
-SPA  ──POST /api/lessons/import  (JSON body: ConfirmLessonImportCollection)──►  ConfirmLessonsImportController
-                                                                                      │
-                                                                                      ▼
-                                                                                 CommandBus.dispatch(ConfirmLessonsImport)
-                                                                                      │
-                                                                                      ▼
-                                                                                 ConfirmLessonsImportHandler
-                                                                                      │
-                                                                                      ├── anti-corruption: bulk-check all non-null participantIds still exist
-                                                                                      │     if any UUID is invalid → reject entire import (422)
-                                                                                      ├── for rows with participantId=null → get-or-create student by name (Student BC)
-                                                                                      ├── create Lesson aggregates
-                                                                                      └── persist atomically
-
-◄── 201 Created  []
-```
-
----
-
-## Flow 4 — Create a package template
+## Flow 2 — Create a package template
 
 The admin fills a package form in the Packages page.
 
@@ -172,11 +79,102 @@ SPA  ──POST /api/packages──►  CreatePackageController
                                    ├── check name uniqueness (PackageRepository.existsByName)
                                    │     if duplicate → throw PackageNameAlreadyExistsException → 409 Conflict
                                    ├── Package::create(...)
-                                   └── repository.save(package)
+                                   ├── repository.save(package)  [persist]
+                                   └── dispatch PackageCreated event
                                          [DoctrineTransactionalMiddleware flushes + commits]
 
 ◄── 201 Created  { "id": "<uuid>" }  +  Location header
 ```
+
+---
+
+## Flow 3 — Import historical lessons (console command)
+
+Imports student and lesson data from the `Evidencija časova.xlsx` Excel file. Two-phase, idempotent, safe to re-run.
+
+```
+bin/console parliamo:import-lessons <file.xlsx> [--dry-run]
+                │
+                │   [TransactionManager opens a single outer transaction]
+                │   [DoctrineTransactionalMiddleware detects it and acts as pass-through for both phases]
+                │
+                ├── PHASE 1: students
+                │     StudentSheetParser.parse(file)  [implements StudentFileParser port]
+                │           finds sheet "Učenici", yields normalized full names
+                │           (title-cased via mb_convert_case)
+                │                 │
+                │                 ▼
+                │           MessageBus.handle(ImportStudents)
+                │                 │
+                │                 ▼
+                │           ImportStudentsHandler
+                │                 └── for each name:
+                │                       ├── splitName → firstName, lastName
+                │                       ├── searchBy(firstName, lastName) → skip if found
+                │                       └── Student::import() + save + dispatch StudentImported
+                │                             → StudentProjection writes student_read_model
+                │
+                ├── [em->flush() — students written to DB within transaction so resolver can find them]
+                │
+                ├── PHASE 2: lessons
+                │     LessonSheetParser.parse(file)  [implements LessonFileParser port]
+                │           finds sheet "Časovi", yields LessonRow DTOs
+                │           (participant name title-cased at parse time)
+                │                 │
+                │                 ▼
+                │           MessageBus.handle(ImportLessons)
+                │                 │
+                │                 ▼
+                │           ImportLessonsHandler
+                │                 ├── ParticipantImportResolver.resolveAll(names)
+                │                 │     [ACL: DoctrineParticipantImportResolver in Student BC]
+                │                 │     ├── searchBy(firstName + lastName) for each name
+                │                 │     ├── found → added to ParticipantIdMap
+                │                 │     └── not found → omitted (lesson will be skipped)
+                │                 │
+                │                 └── for each LessonRow:
+                │                       ├── resolveId(participantName) → null → skip
+                │                       ├── track occurrence count for (date, participantId)
+                │                       ├── LessonImportLedger.hasBeenImported(date, id, occurrence) → skip
+                │                       ├── Lesson::import(LessonSchedule(date, time=null, tz=Europe/Belgrade), ...)
+                │                       └── if !dryRun:
+                │                             ├── repository.save(lesson)
+                │                             └── LessonImportLedger.record(date, id, occurrence)
+                │
+                └── [TransactionManager: flush + commit — or rollback if either phase threw]
+                      If lesson import fails, student creation is also rolled back.
+
+Output table:
+  Students created | N
+  Lessons imported | N
+  Lessons skipped  | N
+```
+
+### Idempotency
+
+Tracked by the `lesson_import_ledger` table with PK `(date, participant_id, occurrence)`. The occurrence counter handles the case where a participant has multiple legitimate lessons on the same date — each gets its own occurrence slot. Re-running the command skips any `(date, participant_id, occurrence)` triple already in the ledger.
+
+### Dry run
+
+Pass `--dry-run` to parse and preview without persisting anything. Students are not created and the ledger is not updated.
+
+### Name normalization
+
+All names are normalized at parse time in both parsers using `mb_convert_case(MB_CASE_TITLE)`:
+
+```
+"elena nedeljkovic"  →  "Elena Nedeljkovic"
+"IVAN PETROVIĆ"      →  "Ivan Petrović"
+```
+
+This ensures consistent matching between student names (from `Učenici`) and participant names (from `Časovi`) without requiring manual Excel fixes.
+
+### Name splitting heuristic
+
+After normalization, names are split into `firstName`/`lastName` for DB lookup:
+
+- Exactly 2 words, second word has no spaces and is not a conjunction (`i`) → `firstName lastName` (e.g. `"Nikolina Gagovic"`)
+- Anything else → entire string as `firstName`, `lastName = null` (e.g. `"Jasmina I Bosko"`, `"Četvrtaci"`)
 
 ---
 
@@ -199,10 +197,8 @@ All domain errors return `application/problem+json` (RFC 7807):
 | `NotFoundException` | 404 Not Found |
 | Any other `DomainException` | 409 Conflict |
 
-Non-domain exceptions (bugs, unhandled cases) return Symfony's default 500 HTML in dev.
-
 ---
 
 ## What is NOT yet implemented
 
-All routes listed here are the only ones that exist. The rest of the admin UI (engagements, contracts, payments, schedule, inquiries) still runs on mock in-memory state in the frontend. When these features are added to the API, each page file in `parliamo-admin` has a comment at the top documenting the intended endpoint.
+All routes listed here are the only ones that exist. The rest of the admin UI (engagements, contracts, payments, schedule, inquiries, lessons list) still runs on mock in-memory state in the frontend. When these features are added to the API, each page file in `parliamo-admin` has a comment at the top documenting the intended endpoint.

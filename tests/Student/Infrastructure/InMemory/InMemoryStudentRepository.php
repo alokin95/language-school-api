@@ -15,9 +15,11 @@ use App\Student\Domain\Repository\StudentIdGenerator;
 use App\Student\Domain\Repository\StudentRepository;
 use App\Student\Domain\Repository\Students;
 use App\Student\Domain\ValueObject\StudentId;
+use InvalidArgumentException;
 use Symfony\Component\Uid\Ulid;
 
 use function count;
+use function in_array;
 
 class InMemoryStudentRepository implements StudentRepository, StudentIdGenerator
 {
@@ -51,7 +53,7 @@ class InMemoryStudentRepository implements StudentRepository, StudentIdGenerator
         return array_values($this->students);
     }
 
-    public function count(): int
+    public function countAll(): int
     {
         return count($this->students);
     }
@@ -62,7 +64,7 @@ class InMemoryStudentRepository implements StudentRepository, StudentIdGenerator
             $criteria instanceof FieldCriteria => $this->evaluateField($criteria, $student),
             $criteria instanceof CompositeCriteria => $this->evaluateComposite($criteria, $student),
             $criteria instanceof NegationCriteria => !$this->evaluate($criteria->inner, $student),
-            default => throw new \InvalidArgumentException('Unsupported criteria type: ' . $criteria::class),
+            default => throw new InvalidArgumentException('Unsupported criteria type: ' . $criteria::class),
         };
     }
 
@@ -71,7 +73,7 @@ class InMemoryStudentRepository implements StudentRepository, StudentIdGenerator
         $actual = match ($criteria->field) {
             'firstName' => $student->firstName,
             'lastName' => $student->lastName,
-            default => throw new \InvalidArgumentException("Unknown Student field: {$criteria->field}"),
+            default => throw new InvalidArgumentException("Unknown Student field: {$criteria->field}"),
         };
 
         return match ($criteria->operator) {
@@ -79,7 +81,7 @@ class InMemoryStudentRepository implements StudentRepository, StudentIdGenerator
             ComparisonOperator::NotEquals => $actual !== $criteria->value,
             ComparisonOperator::Like => str_contains($actual, str_replace('%', '', $criteria->value)),
             ComparisonOperator::In => in_array($actual, $criteria->value, strict: true),
-            default => throw new \InvalidArgumentException('Unsupported operator: ' . $criteria->operator->name),
+            default => throw new InvalidArgumentException('Unsupported operator: ' . $criteria->operator->name),
         };
     }
 

@@ -10,6 +10,7 @@ use App\Student\Domain\ValueObject\StudentId;
 
 class CreateStudentRequest
 {
+    // TODO: expose type as a request field once the admin UI supports selecting student type
     public StudentType $type;
 
     public function __construct(

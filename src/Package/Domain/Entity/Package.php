@@ -77,7 +77,7 @@ class Package extends AggregateRoot
         set => $this->installmentPlan = $value;
     }
 
-    public function __construct(
+    private function __construct(
         PackageId $packageId,
         string $name,
         ?int $numberOfLessons,

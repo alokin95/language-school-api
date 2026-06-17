@@ -29,11 +29,7 @@ readonly class StudentProjection implements EventSubscriberInterface
      */
     public function onStudentCreated(StudentCreated $event): void
     {
-        $this->connection->insert('student_read_model', [
-            'id' => $event->id->value,
-            'first_name' => $event->firstName,
-            'last_name' => $event->lastName,
-        ]);
+        $this->writeReadModel($event->id->value, $event->firstName, $event->lastName);
     }
 
     /**
@@ -41,10 +37,18 @@ readonly class StudentProjection implements EventSubscriberInterface
      */
     public function onStudentImported(StudentImported $event): void
     {
+        $this->writeReadModel($event->id->value, $event->firstName, $event->lastName);
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function writeReadModel(string $id, string $firstName, ?string $lastName): void
+    {
         $this->connection->insert('student_read_model', [
-            'id' => $event->id->value,
-            'first_name' => $event->firstName,
-            'last_name' => $event->lastName,
+            'id' => $id,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
         ]);
     }
 }

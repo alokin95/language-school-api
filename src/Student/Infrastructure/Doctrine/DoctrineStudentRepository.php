@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Student\Infrastructure\Doctrine;
 
 use App\Shared\Domain\Specification\Criteria\Criteria;
+use App\Shared\Infrastructure\Doctrine\SpecificationResolver;
 use App\Student\Domain\Entity\Student;
 use App\Student\Domain\Repository\StudentIdGenerator;
-use App\Student\Domain\Repository\Students;
 use App\Student\Domain\Repository\StudentRepository;
+use App\Student\Domain\Repository\Students;
 use App\Student\Domain\ValueObject\StudentId;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Ulid;
 
@@ -22,15 +22,14 @@ class DoctrineStudentRepository extends ServiceEntityRepository implements Stude
 {
     public function __construct(
         ManagerRegistry $registry,
-        private readonly EntityManagerInterface $entityManager,
-        private readonly DoctrineSpecificationResolver $doctrineSpecificationResolver,
+        private readonly SpecificationResolver $specificationResolver,
     ) {
         parent::__construct($registry, Student::class);
     }
 
     public function save(Student $student): void
     {
-        $this->entityManager->persist($student);
+        $this->getEntityManager()->persist($student);
     }
 
     public function searchBy(?Criteria $criteria = null): Students
@@ -38,10 +37,18 @@ class DoctrineStudentRepository extends ServiceEntityRepository implements Stude
         $qb = $this->createQueryBuilder('s');
 
         if ($criteria) {
-            $this->doctrineSpecificationResolver->apply($qb, $criteria, 's');
+            $this->specificationResolver->apply($qb, $criteria, 's');
         }
 
         return new Students($qb->getQuery()->getResult());
+    }
+
+    public function countAll(): int
+    {
+        return (int) $this->createQueryBuilder('s')
+            ->select('COUNT(s.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     public function getNextId(): StudentId

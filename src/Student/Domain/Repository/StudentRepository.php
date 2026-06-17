@@ -12,4 +12,6 @@ interface StudentRepository
     public function save(Student $student): void;
 
     public function searchBy(?Criteria $criteria = null): Students;
+
+    public function countAll(): int;
 }
